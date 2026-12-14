@@ -92,19 +92,20 @@ Results are printed as JSON. If no filters are applied, full metadata is also sa
 ## Dependencies
 
 - Express
-- Puppeteer
-- puppeteer-extra + puppeteer-extra-plugin-stealth
+- playwright-core + playwright-extra
+- puppeteer-extra-plugin-stealth (stealth evasions via playwright-extra)
 - cheerio
 - node-fetch
 - minimist
 
 Install:
-  npm install express puppeteer puppeteer-extra puppeteer-extra-plugin-stealth cheerio node-fetch minimist
+  npm install express playwright-core playwright-extra puppeteer-extra-plugin-stealth cheerio node-fetch minimist
 
 ---
 
 ## Notes
 
-- The document scraper uses Puppeteer with a specified Chrome executable path. Adjust executablePath in ulukau-doc.js if your environment differs.
+- The document scraper uses Playwright (`playwright-extra` with stealth) against the shared system Chromium at `/usr/bin/chromium-browser`; verify it is installed and executable with `test -x /usr/bin/chromium-browser`. No browser is downloaded automatically.
+- `ULUKAU_BASE_URL` (default `https://puke.ulukau.org/ulukau-books/`) overrides the allowed URL prefix and the base used to build document URLs. It is intended for local fixture testing only; leaving it unset preserves the production Ulukau URL restriction.
 - Both modules implement retry logic and delays to avoid overwhelming the Ulukau servers.
 - Metadata scraping is limited to Hawaiian language entries (data-language="haw").

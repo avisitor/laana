@@ -1,7 +1,5 @@
 {
   "dependencies": {
-    "express": "^5.1.0",
-    "puppeteer": "^24.30.0",
-    "puppeteer-extra": "^3.3.6"
+    "express": "^5.1.0"
   }
 }

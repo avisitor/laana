@@ -1,5 +1,5 @@
 [Unit]
-Description=Ulukau Puppeteer Service
+Description=Ulukau Playwright Service
 After=network.target
 
 [Service]
