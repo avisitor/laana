@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-12-13T14:27:15.735040",
+  "suite_names": [
+    "unknown"
+  ],
+  "total_suites": 1,
+  "tests": 5,
+  "assertions": 5,
+  "failures": 4,
+  "errors": 0,
+  "skipped": 0,
+  "time": 5.009642,
+  "success_rate": 20.0,
+  "skipped_tests": [],
+  "test_cases": [
+    {
+      "name": "scrapes fixture document via generated URL",
+      "class": "test",
+      "suite": "unknown",
+      "assertions": 1,
+      "time": 2.115447,
+      "status": "failed"
+    },
+    {
+      "name": "scrapes fixture document via explicit URL",
+      "class": "test",
+      "suite": "unknown",
+      "assertions": 1,
+      "time": 0.253878,
+      "status": "failed"
+    },
+    {
+      "name": "rejects a URL outside the configured base",
+      "class": "test",
+      "suite": "unknown",
+      "assertions": 1,
+      "time": 0.275169,
+      "status": "passed"
+    },
+    {
+      "name": "serves the Express doc route",
+      "class": "test",
+      "suite": "unknown",
+      "assertions": 1,
+      "time": 0.180023,
+      "status": "failed"
+    },
+    {
+      "name": "applies the configured user agent and headers",
+      "class": "test",
+      "suite": "unknown",
+      "assertions": 1,
+      "time": 2.185125,
+      "status": "failed"
+    }
+  ]
+}

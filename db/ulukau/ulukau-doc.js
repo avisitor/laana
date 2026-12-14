@@ -36,14 +36,15 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
   const documentURL = options.url;
   global.quiet = options.quiet || false;
   global.print = options.print || false;
+  const baseUrl = process.env.ULUKAU_BASE_URL || 'https://puke.ulukau.org/ulukau-books/';
   
   if (!documentOID && !documentURL) {
     return res.status(400).send('Missing oid or url parameter');
   }
   
   if (documentURL) {
-    if (!documentURL.startsWith('https://puke.ulukau.org/ulukau-books/')) {
-      return res.status(400).send('URL must start with https://puke.ulukau.org/ulukau-books/');
+    if (!documentURL.startsWith(baseUrl)) {
+      return res.status(400).send('URL must start with ' + baseUrl);
     }
     // Extract OID from URL if not provided
     if (!documentOID) {
@@ -66,7 +67,10 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
   try {
     browser = await puppeteerExtra.launch({
       headless: 'new',
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+      args: [
+        '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
+        ...(process.env.ULUKAU_TEST_CHROME_ARGS ? process.env.ULUKAU_TEST_CHROME_ARGS.split(' ') : [])
+      ],
       executablePath: '/usr/share/httpd/.cache/puppeteer/chrome/linux-144.0.7534.0/chrome-linux64/chrome'
     });
 
@@ -80,7 +84,7 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
       'Referer': 'https://google.com',
     });
 
-    const targetURL = documentURL || `https://puke.ulukau.org/ulukau-books/?a=d&d=${documentOID}&e=-------en-20--1--txt-txPT-----------`;
+    const targetURL = documentURL || `${baseUrl}?a=d&d=${documentOID}&e=-------en-20--1--txt-txPT-----------`;
     await page.goto(targetURL, { waitUntil: 'networkidle2' });
 
     const headHTML = await page.evaluate(() => {
