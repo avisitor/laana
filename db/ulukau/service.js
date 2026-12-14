@@ -10,5 +10,5 @@ app.use('/metadata', metadata);
 const PORT = 3000;
 
 app.listen(PORT, () => {
-  console.log(`Streaming Puppeteer service running on http://localhost:${PORT}`);
+  console.log(`Streaming Playwright service running on http://localhost:${PORT}`);
 });

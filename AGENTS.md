@@ -81,7 +81,7 @@ Composer (`composer.json`):
 - The `config.audit.ignore` key in `composer.json` waives `PKSA-4dtf-ym9h-t41j`
   deliberately — leave it.
 
-Node: root `package.json` is `express` + `puppeteer`/`puppeteer-extra` (browser-driven ingestion). `db/ulukau/` has its own npm deps, installed by the composer post-install hook.
+Node: root `package.json` is `express`. `db/ulukau/` has its own npm deps (`playwright-core`/`playwright-extra` with stealth for the scraper), installed by the composer post-install hook.
 
 Python: `scripts/ingest_embeddings.py` (sentence-transformers; see `docs/PARALLEL_EMBEDDINGS.md`) and `providers/Elasticsearch/python/`. The embedding service's pinned dependencies live in `/var/www/html/embedding_service/requirements.txt` (the old `providers/Elasticsearch/docs/embedding_service_requirements.txt` is git-ignored and local-only).
 
