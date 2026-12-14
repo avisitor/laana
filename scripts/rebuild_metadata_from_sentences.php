@@ -14,7 +14,7 @@
 
 declare(strict_types=1);
 
-$projectRoot = dirname(__DIR__, 2);
+$projectRoot = dirname(__DIR__);
 $autoloadPath = $projectRoot . '/vendor/autoload.php';
 
 if (!file_exists($autoloadPath)) {

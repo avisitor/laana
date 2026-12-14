@@ -18,6 +18,7 @@ HOSTNAME=$(hostname -f)
 SUBJECT="Noiilolelo indexing on $HOSTNAME"
 SENDER=robw@worldspot.com
 RECIPIENT=test@worldspot.com
+RECIPIENT=robw@worldspot.com
 
 initialize() {
     rm -f $LOG $TMPLOG

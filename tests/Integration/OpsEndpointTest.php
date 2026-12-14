@@ -96,6 +96,47 @@ class OpsEndpointTest extends BaseTestCase
         
         $this->assertNotEmpty($output, 'Should return HTML output');
         $this->assertStringContainsString('aloha', strtolower($output), 'Should contain search term "aloha"');
+        $this->assertStringNotContainsString(
+            '[word] =>',
+            $output,
+            'Endpoint response must not leak the print_r() parameter dump'
+        );
+    }
+
+    #[DataProvider('providerNamesProvider')]
+    public function testGetPageHtmlToleratesMalformedRequestParameters(string $providerName): void
+    {
+        $this->skipIfProviderUnavailable($providerName);
+        $pattern = ($providerName === 'Elasticsearch') ? 'phrase' : 'exact';
+
+        $countOutput = $this->executeEndpoint('ops/resultcount.php', [
+            'search' => 'aloha',
+            'searchpattern' => $pattern,
+            'provider' => $providerName
+        ]);
+        if (!is_numeric(trim($countOutput)) || intval(trim($countOutput)) <= 0) {
+            $this->markTestSkipped("No data available for provider $providerName");
+        }
+
+        // A crawler following the literal infinite-scroll URL template in
+        // index.php (`&page={{#}}`) sends `page={{` and loses everything after
+        // the `#` as a URL fragment, so `order` is missing too. That used to
+        // throw a TypeError in getPage() plus a warning for the missing order.
+        $output = $this->executeEndpoint('ops/getPageHtml.php', [
+            'word' => 'aloha',
+            'pattern' => $pattern,
+            'page' => '{{',
+            'provider' => $providerName
+        ]);
+
+        $this->assertStringNotContainsString('Fatal error', $output);
+        $this->assertStringNotContainsString('TypeError', $output);
+        $this->assertStringNotContainsString('Unsupported operand', $output);
+        $this->assertStringContainsString(
+            'class="hawaiiansentence"',
+            $output,
+            'A malformed page number should fall back to the first page instead of failing'
+        );
     }
 
     public function testGetPageHtmlWithDifferentOrdering(): void

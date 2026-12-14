@@ -299,9 +299,6 @@ run_tests() {
         php $PHPUNIT --log-junit "$XML_REPORT" --testdox > "$TEXT_REPORT" 2>&1
         EXIT_CODE=$?
         set -e
-        
-        # Display the test output
-        cat "$TEXT_REPORT"
     fi
 
     echo ""

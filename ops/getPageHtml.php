@@ -7,10 +7,14 @@ require_once __DIR__ . '/../lib/utils.php';
 function getParameters() {
     $params = [];
     if( $_REQUEST && sizeof($_REQUEST) > 0 ) {
-        $params['word'] = $_REQUEST['word'];
-        $params['pattern'] = strtolower( $_REQUEST['pattern'] );
-        $params['order'] = strtolower( $_REQUEST['order'] );
-        $params['page'] = $_REQUEST['page'] ?? 0;
+        // Request values are untrusted strings: default what may be absent
+        // (a crawler following the literal `page={{#}}` URL template in
+        // index.php loses everything after the `#`, including `order`) and
+        // coerce numeric values before they reach arithmetic or SQL.
+        $params['word'] = $_REQUEST['word'] ?? '';
+        $params['pattern'] = strtolower( $_REQUEST['pattern'] ?? '' );
+        $params['order'] = strtolower( $_REQUEST['order'] ?? 'rand' );
+        $params['page'] = max( 0, intval( $_REQUEST['page'] ?? 0 ) );
         $params['raw'] = $_REQUEST['raw'] ?? 0;
         $params['nodiacriticals'] = isset( $_REQUEST['nodiacriticals'] ) ||
                                     ($params['pattern'] == 'any') ||
@@ -18,7 +22,7 @@ function getParameters() {
                                     ($params['pattern'] == 'all');
         $params['from'] = $_GET['from'] ?? "";
         $params['to'] = $_GET['to'] ?? "";
-        $params['limit'] = $_GET['limit'] ?? 20;
+        $params['limit'] = max( 1, intval( $_GET['limit'] ?? 20 ) );
         $params['verbose'] = 0;
         if( isset( $_REQUEST['provider'] ) ) {
             $params['provider'] = $_REQUEST['provider'];
@@ -44,8 +48,8 @@ function getParameters() {
         $params['order'] = $args['order'] ?? 'source';
         $params['from'] = $args['from'] ?? '';
         $params['to'] = $args['to'] ?? '';
-        $params['page'] = $args['page'] ?? 0;
-        $params['limit'] = $args['limit'] ?? 20;
+        $params['page'] = max( 0, intval( $args['page'] ?? 0 ) );
+        $params['limit'] = max( 1, intval( $args['limit'] ?? 20 ) );
         $params['verbose'] = isset($args['verbose']);
         if( isset( $args['provider'] ) ) {
             $params['provider'] = $args['provider'];
@@ -167,7 +171,6 @@ function getPage( $params, $provider ) {
 
 $params = getParameters();
 if( $params ) {
-    print_r( $params );
     $providerName = $params['provider'] ?? 'Elasticsearch';
     if( !isValidProvider( $providerName ) ) {
         $valid = implode(', ', array_keys( getKnownProviders() ) );
