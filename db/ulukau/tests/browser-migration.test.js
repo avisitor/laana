@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const express = require('express');
 const http = require('node:http');
 const { startFixture } = require('./fixture-server');
 
@@ -93,6 +92,32 @@ test('waitForFunction honours previousText and its timeout', async () => {
     }
 });
 
+test('normalizes ULUKAU_BASE_URL without a trailing slash', async () => {
+    const fixture = await startFixture();
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ulukau-fixture-'));
+    try {
+        const result = await runCli(
+            ['--oid=TESTOID', '--json=true', `--output=${outputDir}`],
+            { ULUKAU_BASE_URL: fixture.base.replace(/\/$/, '') }
+        );
+        assert.equal(result.code, 0, `CLI failed: ${result.err}`);
+        assert.equal(
+            fixture.requests[0].url,
+            '/ulukau-books/?a=d&d=TESTOID&e=-------en-20--1--txt-txPT-----------'
+        );
+    } finally {
+        await fixture.close();
+    }
+});
+
+test('fixture certificate is long-lived', () => {
+    const end = execFileSync('openssl', [
+        'x509', '-in', path.join(__dirname, 'cert.pem'), '-noout', '-enddate'
+    ], { encoding: 'utf8' }).split('=')[1].trim();
+    assert.ok(new Date(end) > new Date(Date.now() + 365 * 24 * 3600 * 1000),
+        `fixture cert expires too soon: ${end}`);
+});
+
 test('rejects a URL outside the configured base', async () => {
     const result = await runCli(['--url=https://evil.example/ulukau-books/?d=X', '--json=true']);
     assert.match(result.err, /400 URL must start with https:\/\/puke\.ulukau\.org\/ulukau-books\//);
@@ -102,8 +127,7 @@ test('serves the Express doc route', async () => {
     const fixture = await startFixture();
     process.env.ULUKAU_BASE_URL = fixture.base;
     process.env.ULUKAU_TEST_CHROME_ARGS = '--ignore-certificate-errors';
-    const app = express();
-    app.use('/doc', require('../ulukau-doc.js'));
+    const app = require('../service.js');
     const server = app.listen(0, '127.0.0.1');
     try {
         await new Promise(resolve => server.once('listening', resolve));

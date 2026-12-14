@@ -9,6 +9,10 @@ app.use('/metadata', metadata);
 
 const PORT = 3000;
 
-app.listen(PORT, () => {
-  console.log(`Streaming Playwright service running on http://localhost:${PORT}`);
-});
+module.exports = app;
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Streaming Playwright service running on http://localhost:${PORT}`);
+  });
+}

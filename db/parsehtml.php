@@ -2423,7 +2423,7 @@ class NupepaHTML extends HtmlParse {
 
 // This no longer works because they require human-like navigation to return
 // real content
-// Instead, a node script runs puppeteer independently and then UlukauLocal
+// Instead, a node script runs Playwright independently and then UlukauLocal
 // reads its output later on
 class UlukauOld extends NupepaHTML {
     protected $hostname = "";

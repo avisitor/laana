@@ -9,7 +9,7 @@
 $basedir = __DIR__ . '/db/ulukau';
 $nodescript = "$basedir/ulukau.js";
 
-// Set a long timeout since puppeteer can take time
+// Set a long timeout since browser-driven scraping can take time
 set_time_limit(300);
 
 // Get and validate URL parameter

@@ -42,7 +42,8 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
   const documentURL = options.url;
   global.quiet = options.quiet || false;
   global.print = options.print || false;
-  const baseUrl = process.env.ULUKAU_BASE_URL || 'https://puke.ulukau.org/ulukau-books/';
+  const configuredBase = process.env.ULUKAU_BASE_URL || 'https://puke.ulukau.org/ulukau-books/';
+  const baseUrl = configuredBase.endsWith('/') ? configuredBase : `${configuredBase}/`;
   
   if (!documentOID && !documentURL) {
     return res.status(400).send('Missing oid or url parameter');

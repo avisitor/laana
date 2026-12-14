@@ -106,6 +106,7 @@ Install:
 ## Notes
 
 - The document scraper uses Playwright (`playwright-extra` with stealth) against the shared system Chromium at `/usr/bin/chromium-browser`; verify it is installed and executable with `test -x /usr/bin/chromium-browser`. No browser is downloaded automatically.
-- `ULUKAU_BASE_URL` (default `https://puke.ulukau.org/ulukau-books/`) overrides the allowed URL prefix and the base used to build document URLs. It is intended for local fixture testing only; leaving it unset preserves the production Ulukau URL restriction.
+- `ULUKAU_BASE_URL` (default `https://puke.ulukau.org/ulukau-books/`) overrides the allowed URL prefix and the base used to build document URLs. It is intended for local fixture testing only; leaving it unset preserves the production Ulukau URL restriction. A missing trailing slash is added automatically.
+- `ULUKAU_TEST_CHROME_ARGS` is another test-only hook: when set, its space-separated flags are appended to Chromium's launch arguments (the fixture suite uses `--ignore-certificate-errors` for its self-signed certificate). Do not set it in production — it can weaken browser security.
 - Both modules implement retry logic and delays to avoid overwhelming the Ulukau servers.
 - Metadata scraping is limited to Hawaiian language entries (data-language="haw").

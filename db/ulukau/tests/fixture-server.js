@@ -31,8 +31,8 @@ async function startFixture() {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const port = server.address().port;
     return {
-        base: `https://localhost:${port}/ulukau-books/`,
-        url: `https://localhost:${port}/ulukau-books/?a=d&d=TESTOID`,
+        base: `https://127.0.0.1:${port}/ulukau-books/`,
+        url: `https://127.0.0.1:${port}/ulukau-books/?a=d&d=TESTOID`,
         requests,
         close: () => new Promise(resolve => server.close(resolve))
     };
