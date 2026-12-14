@@ -51,6 +51,10 @@ test('scrapes fixture document via generated URL', async () => {
             { ULUKAU_BASE_URL: fixture.base }
         );
         assertScrape(result, outputDir);
+        assert.equal(
+            fixture.requests[0].url,
+            '/ulukau-books/?a=d&d=TESTOID&e=-------en-20--1--txt-txPT-----------'
+        );
     } finally {
         await fixture.close();
     }
@@ -65,6 +69,25 @@ test('scrapes fixture document via explicit URL', async () => {
             { ULUKAU_BASE_URL: fixture.base }
         );
         assertScrape(result, outputDir);
+    } finally {
+        await fixture.close();
+    }
+});
+
+test('waitForFunction honours previousText and its timeout', async () => {
+    const fixture = await startFixture();
+    const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ulukau-fixture-'));
+    try {
+        const started = Date.now();
+        const result = await runCli(
+            ['--oid=TESTOID', '--json=true', `--output=${outputDir}`],
+            { ULUKAU_BASE_URL: fixture.base }
+        );
+        const elapsed = Date.now() - started;
+        assert.equal(result.code, 0, `CLI failed: ${result.err}`);
+        // p3 repeats p2's text: the 2s fast-path timeout plus the 1s loading
+        // fallback must be honoured (a dropped previousText argument skips both).
+        assert.ok(elapsed >= 3500, `wait fallbacks not honoured (scrape took ${elapsed}ms)`);
     } finally {
         await fixture.close();
     }
@@ -131,6 +154,12 @@ test('stealth is active on the shared browser', async () => {
     const stealth = require('puppeteer-extra-plugin-stealth')();
     stealth.enabledEvasions.delete('user-agent-override');
     chromium.use(stealth);
+    const UserAgentOverride = require('puppeteer-extra-plugin-stealth/evasions/user-agent-override');
+    chromium.use(UserAgentOverride({
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+            '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
+        locale: 'en-US,en'
+    }));
     const fixture = await startFixture();
     const browser = await chromium.launch({
         headless: true,
@@ -142,6 +171,8 @@ test('stealth is active on the shared browser', async () => {
         const page = await context.newPage();
         await page.goto(fixture.url, { waitUntil: 'networkidle' });
         assert.notEqual(await page.evaluate(() => navigator.webdriver), true);
+        assert.match(await page.evaluate(() => navigator.userAgent), /Chrome\/115\.0\.0\.0/);
+        assert.equal(await page.evaluate(() => navigator.platform), 'Win32');
     } finally {
         await browser.close();
         await fixture.close();

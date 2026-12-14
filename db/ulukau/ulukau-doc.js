@@ -5,10 +5,15 @@ const minimist = require('minimist');
 const path = require('path');
 const fs = require('fs');
 
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+    '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36';
+const UserAgentOverride = require('puppeteer-extra-plugin-stealth/evasions/user-agent-override');
 const stealth = StealthPlugin();
-// Keep the explicitly configured user agent; the plugin's override would replace it.
+// Configure the evasion with our UA instead of letting it generate a Chromium 159
+// fingerprint that contradicts the UA sent to the site.
 stealth.enabledEvasions.delete('user-agent-override');
 chromium.use(stealth);
+chromium.use(UserAgentOverride({ userAgent: USER_AGENT, locale: 'en-US,en' }));
 
 const router = express.Router();
 
@@ -75,10 +80,7 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
       executablePath: '/usr/bin/chromium-browser'
     });
 
-    const context = await browser.newContext({
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-        '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
-    });
+    const context = await browser.newContext({ userAgent: USER_AGENT });
     await context.setExtraHTTPHeaders({
       'Accept-Language': 'en-US,en;q=0.9',
       'Referer': 'https://google.com',

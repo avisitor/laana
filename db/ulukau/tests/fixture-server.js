@@ -3,10 +3,13 @@ const fs = require('fs');
 const path = require('path');
 
 const HTML = `<!DOCTYPE html><html lang="en"><head><script>
-var pageImageSizes = { p1: 1, p2: 2 };
+var pageImageSizes = { p1: 1, p2: 2, p3: 3 };
 var oSeaDObj = {};
 function selectSection(id) {
-  document.getElementById('ulukaupagetextview').innerText = 'Fixture text for page ' + id;
+  // p3 deliberately repeats p2's text so a dropped previousText argument
+  // takes the fast path instead of timing out.
+  var text = id === 'p3' ? 'Fixture text for page p2' : 'Fixture text for page ' + id;
+  document.getElementById('ulukaupagetextview').innerText = text;
 }
 </script></head><body><div id="ulukaupagetextview"></div></body></html>`;
 
