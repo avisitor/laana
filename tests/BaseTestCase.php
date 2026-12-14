@@ -20,11 +20,28 @@ abstract class BaseTestCase extends TestCase
     ];
 
     /**
+     * Fast runs are set by tests/run-tests.sh. They keep the cheap MySQL
+     * coverage and skip the live Elasticsearch/Postgres round-trips.
+     */
+    public static function isFastMode(): bool
+    {
+        return getenv('NOIIOLELO_TEST_FAST') === '1';
+    }
+
+    /**
+     * Providers used by data providers and provider-parity assertions.
+     */
+    public static function testProviders(): array
+    {
+        return self::isFastMode() ? ['MySQL'] : self::$validProviders;
+    }
+
+    /**
      * Get the list of valid provider names
      */
     protected function getValidProviders(): array
     {
-        return self::$validProviders;
+        return self::testProviders();
     }
 
     /**
@@ -32,7 +49,7 @@ abstract class BaseTestCase extends TestCase
      */
     protected function getDefaultProvider(): string
     {
-        return self::$validProviders[0];
+        return self::testProviders()[0];
     }
 
     /**
@@ -40,7 +57,7 @@ abstract class BaseTestCase extends TestCase
      */
     protected function isValidProvider(string $provider): bool
     {
-        return in_array($provider, self::$validProviders);
+        return in_array($provider, self::testProviders());
     }
 
     /**

@@ -175,6 +175,6 @@ class APIEndpointTest extends BaseTestCase
 
     public static function providerNamesProvider(): array
     {
-        return array_map(fn($name) => [$name], self::$validProviders);
+        return array_map(fn($name) => [$name], self::testProviders());
     }
 }

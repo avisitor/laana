@@ -43,6 +43,20 @@ cd /var/www/html/noiiolelo
 ./tests/run-tests.sh
 ```
 
+### Fast and full runs
+
+`run-tests.sh` defaults to **fast mode**: it excludes the `Integration` and
+`Source` suites and the `slow` group (the live re-scrape/re-embed test), and
+limits data providers to MySQL. This keeps the usual ~2 minute runtime down
+from ~6 minutes. To run everything, including live-service and provider-parity
+tests, use:
+
+```bash
+./tests/run-tests.sh --full
+```
+
+`--fast` is accepted explicitly as well.
+
 ### Run Specific Test Suite
 
 ```bash

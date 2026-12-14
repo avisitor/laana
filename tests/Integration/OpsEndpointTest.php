@@ -8,10 +8,22 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class OpsEndpointTest extends BaseTestCase
 {
     /**
+     * Endpoints are read-only GETs. Cache by endpoint + query so tests that
+     * probe the same URL (resultcount for "aloha", for example) share one
+     * live query instead of each spawning a fresh PHP process.
+     */
+    private static array $endpointResponses = [];
+
+    /**
      * Execute endpoint via HTTP request
      */
     private function executeEndpoint(string $endpoint, array $params): string
     {
+        $key = $endpoint . '?' . http_build_query($params);
+        if (array_key_exists($key, self::$endpointResponses)) {
+            return self::$endpointResponses[$key];
+        }
+
         $baseUrl = $_ENV['OPS_TEST_BASE_URL'] ?? '';
         if ($baseUrl) {
             $url = rtrim($baseUrl, '/') . '/' . ltrim($endpoint, '/') . '?' . http_build_query($params);
@@ -22,11 +34,13 @@ class OpsEndpointTest extends BaseTestCase
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             $output = curl_exec($ch);
             curl_close($ch);
-
-            return $output !== false ? $output : '';
+            $output = $output !== false ? $output : '';
+        } else {
+            $output = $this->executeEndpointLocal($endpoint, $params);
         }
 
-        return $this->executeEndpointLocal($endpoint, $params);
+        self::$endpointResponses[$key] = $output;
+        return $output;
     }
 
     /**
@@ -258,6 +272,6 @@ class OpsEndpointTest extends BaseTestCase
 
     public static function providerNamesProvider(): array
     {
-        return array_map(fn($name) => [$name], self::$validProviders);
+        return array_map(fn($name) => [$name], self::testProviders());
     }
 }

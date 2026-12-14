@@ -2,6 +2,7 @@
 namespace Noiiolelo\Tests\Provider;
 
 use Noiiolelo\Tests\BaseTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 class PostgresSaveManagerTest extends BaseTestCase
 {
@@ -52,6 +53,8 @@ class PostgresSaveManagerTest extends BaseTestCase
         $this->assertSame(0, $mgr->getPatternsSaved());
     }
 
+    /** Re-scrapes and re-embeds a whole live source: excluded from fast runs. */
+    #[Group('slow')]
     public function testProcessOneSourceMirrorsToPostgresWithPatterns(): void
     {
         $this->requireDbs();

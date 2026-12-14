@@ -17,6 +17,17 @@ require_once __DIR__ . '/../../lib/provider.php';
  */
 final class PostgresProviderSourcesTest extends BaseTestCase
 {
+    /** Full sources scan is expensive; share it across the tests in this class. */
+    private static ?array $allSources = null;
+
+    private function allSources(\Noiiolelo\Providers\Postgres\PostgresProvider $provider): array
+    {
+        if (self::$allSources === null) {
+            self::$allSources = $provider->getSources('');
+        }
+        return self::$allSources;
+    }
+
     private function provider(): ?\Noiiolelo\Providers\Postgres\PostgresProvider
     {
         if (!($_ENV['PG_HOST'] ?? getenv('PG_HOST'))) {
@@ -29,7 +40,7 @@ final class PostgresProviderSourcesTest extends BaseTestCase
     public function testGetSourcesReturnsRowsWithSourceViewFields(): void
     {
         $provider = $this->provider();
-        $sources = $provider->getSources('');
+        $sources = $this->allSources($provider);
 
         $this->assertNotEmpty($sources, 'Postgres sources table has data; getSources must return rows');
         $row = $sources[0];
@@ -41,7 +52,7 @@ final class PostgresProviderSourcesTest extends BaseTestCase
     public function testGetSourcesByGroupnameFilters(): void
     {
         $provider = $this->provider();
-        $all = $provider->getSources('');
+        $all = $this->allSources($provider);
         $this->assertNotEmpty($all, 'No sources to filter');
 
         $groupname = $all[0]['groupname'];

@@ -24,6 +24,11 @@ HEARTBEAT_SECONDS=20
 ACTIVE_CMD_PID=""
 ACTIVE_HEARTBEAT_PID=""
 CLEANUP_DAYS=""
+# Fast mode is the default: skip the two suites whose tests do live scraping
+# and full-table scans, and narrow data providers to MySQL. --full restores
+# the complete run.
+FAST=1
+PHPUNIT_FAST_ARGS=()
 
 cd $SERVER_DIR
 
@@ -122,6 +127,8 @@ usage() {
     echo "Options:"
     echo "  -v, --verbose       Live progress output (suite names, test starts/results, heartbeats)"
     echo "  --diagnose          Run diagnostics if there are failures or skips"
+    echo "  --fast              Fast mode (default): skip Integration/Source, slow live-scrape test, MySQL only"
+    echo "  --full              Run the complete suite (Integration/Source included)"
     echo "  --cleanup[=N]       Remove report files older than N days (default 7) on completion"
     echo "  -h, --help          Show this help and exit"
 }
@@ -198,6 +205,7 @@ run_phpunit_with_filtered_events() {
             --display-incomplete \
             --display-phpunit-deprecations \
             --log-junit "$XML_REPORT" \
+            "${PHPUNIT_FAST_ARGS[@]}" \
             > >(phpunit_event_filter | tee "$TEXT_REPORT") 2>&1 &
     else
         stdbuf -oL -eL php "$PHPUNIT" \
@@ -210,6 +218,7 @@ run_phpunit_with_filtered_events() {
             --display-incomplete \
             --display-phpunit-deprecations \
             --log-junit "$XML_REPORT" \
+            "${PHPUNIT_FAST_ARGS[@]}" \
             > >(phpunit_event_filter | tee "$TEXT_REPORT") 2>&1 &
     fi
 
@@ -281,7 +290,7 @@ run_tests() {
                 --display-skipped \
                 --display-incomplete \
                 --display-phpunit-deprecations \
-                --log-junit "$XML_REPORT" || EXIT_CODE=$?
+                --log-junit "$XML_REPORT" "${PHPUNIT_FAST_ARGS[@]}" || EXIT_CODE=$?
         else
             run_phpunit_with_filtered_events || EXIT_CODE=$?
         fi
@@ -290,13 +299,17 @@ run_tests() {
         echo "📊 Verbose run completed"
         echo "📄 Text report: $TEXT_REPORT"
     else
-        echo "🚀 Running tests (quiet mode)..."
+        if [ "$FAST" -eq 1 ]; then
+            echo "🚀 Running tests (fast mode: Integration/Source excluded, MySQL-only providers)..."
+        else
+            echo "🚀 Running tests (full suite, quiet mode)..."
+        fi
         echo ""
         
         # Run with JUnit XML output (capture exit code but don't exit on failure)
         set +e
         #timeout 120 php $PHPUNIT --log-junit "$XML_REPORT" --testdox > "$TEXT_REPORT" 2>&1
-        php $PHPUNIT --log-junit "$XML_REPORT" --testdox > "$TEXT_REPORT" 2>&1
+        php $PHPUNIT --log-junit "$XML_REPORT" --testdox "${PHPUNIT_FAST_ARGS[@]}" > "$TEXT_REPORT" 2>&1
         EXIT_CODE=$?
         set -e
     fi
@@ -372,6 +385,14 @@ while [[ $# -gt 0 ]]; do
             export DIAGNOSE=1
             shift
             ;;
+        --fast)
+            FAST=1
+            shift
+            ;;
+        --full)
+            FAST=0
+            shift
+            ;;
         --cleanup)
             CLEANUP_DAYS=7
             if [[ $# -gt 1 && "$2" =~ ^[0-9]+$ ]]; then
@@ -400,6 +421,14 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+if [ "$FAST" -eq 1 ]; then
+    export NOIIOLELO_TEST_FAST=1
+    PHPUNIT_FAST_ARGS=(--exclude-testsuite=Integration,Source --exclude-group=slow)
+else
+    unset NOIIOLELO_TEST_FAST
+    PHPUNIT_FAST_ARGS=()
+fi
 
 # Run the tests
 run_tests
