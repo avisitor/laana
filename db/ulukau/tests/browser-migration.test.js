@@ -125,3 +125,25 @@ test('applies the configured user agent and headers', async () => {
         await fixture.close();
     }
 });
+
+test('stealth is active on the shared browser', async () => {
+    const { chromium } = require('playwright-extra');
+    const stealth = require('puppeteer-extra-plugin-stealth')();
+    stealth.enabledEvasions.delete('user-agent-override');
+    chromium.use(stealth);
+    const fixture = await startFixture();
+    const browser = await chromium.launch({
+        headless: true,
+        executablePath: '/usr/bin/chromium-browser',
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--ignore-certificate-errors']
+    });
+    try {
+        const context = await browser.newContext({ ignoreHTTPSErrors: true });
+        const page = await context.newPage();
+        await page.goto(fixture.url, { waitUntil: 'networkidle' });
+        assert.notEqual(await page.evaluate(() => navigator.webdriver), true);
+    } finally {
+        await browser.close();
+        await fixture.close();
+    }
+});

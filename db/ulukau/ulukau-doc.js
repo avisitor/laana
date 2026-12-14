@@ -1,13 +1,14 @@
 const express = require('express');
-const puppeteer = require('puppeteer');
-const puppeteerExtra = require('puppeteer-extra');
+const { chromium } = require('playwright-extra');
 const StealthPlugin = require('puppeteer-extra-plugin-stealth');
 const minimist = require('minimist');
 const path = require('path');
 const fs = require('fs');
 
-puppeteerExtra.use(StealthPlugin());
-puppeteerExtra.puppeteer = puppeteer;
+const stealth = StealthPlugin();
+// Keep the explicitly configured user agent; the plugin's override would replace it.
+stealth.enabledEvasions.delete('user-agent-override');
+chromium.use(stealth);
 
 const router = express.Router();
 
@@ -65,27 +66,27 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
 
   let browser;
   try {
-    browser = await puppeteerExtra.launch({
-      headless: 'new',
+    browser = await chromium.launch({
+      headless: true,
       args: [
         '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
         ...(process.env.ULUKAU_TEST_CHROME_ARGS ? process.env.ULUKAU_TEST_CHROME_ARGS.split(' ') : [])
       ],
-      executablePath: '/usr/share/httpd/.cache/puppeteer/chrome/linux-144.0.7534.0/chrome-linux64/chrome'
+      executablePath: '/usr/bin/chromium-browser'
     });
 
-    const page = await browser.newPage();
-    await page.setUserAgent(
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-      '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
-    );
-    await page.setExtraHTTPHeaders({
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+        '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
+    });
+    await context.setExtraHTTPHeaders({
       'Accept-Language': 'en-US,en;q=0.9',
       'Referer': 'https://google.com',
     });
+    const page = await context.newPage();
 
     const targetURL = documentURL || `${baseUrl}?a=d&d=${documentOID}&e=-------en-20--1--txt-txPT-----------`;
-    await page.goto(targetURL, { waitUntil: 'networkidle2' });
+    await page.goto(targetURL, { waitUntil: 'networkidle' });
 
     const headHTML = await page.evaluate(() => {
       const clone = document.head.cloneNode(true);
@@ -134,8 +135,8 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
             const el = document.querySelector("#ulukaupagetextview");
             return el && el.innerText.trim() !== '' && el.innerText.trim() !== '(No text)' && el.innerText !== prev;
           },
-          { timeout: 2000 },
-          previousText
+          previousText,
+          { timeout: 2000 }
         );
         contentLoaded = true;
       } catch (e) {
@@ -146,10 +147,12 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
         try {
           await page.waitForFunction(
             () => document.querySelector("#ulukaupagetextview") && document.querySelector("#ulukaupagetextview").innerText.trim().includes('Loading'),
+            null,
             { timeout: 1000 }
           );
           await page.waitForFunction(
             () => document.querySelector("#ulukaupagetextview") && !document.querySelector("#ulukaupagetextview").innerText.trim().includes('Loading'),
+            null,
             { timeout: 10000 }
           );
         } catch (e) {
@@ -157,7 +160,7 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
         }
       }
 
-      const rawText = await page.$eval('#ulukaupagetextview', el => el.innerText);
+      const rawText = await page.locator('#ulukaupagetextview').evaluate(el => el.innerText);
       previousText = rawText;
 
       const cleanText = rawText
@@ -173,7 +176,7 @@ async function handleDocRequest(documentOID, returnJson, res, options = {}) {
       if (cleanText.length > 0 && cleanText.trim() !== '(No text)') {
         outputText += cleanText + '\n\n';
 
-        const sectionHTML = await page.$eval('#ulukaupagetextview', el => {
+        const sectionHTML = await page.locator('#ulukaupagetextview').evaluate(el => {
           let html = el.outerHTML;
           html = html.replace('id="ulukaupagetextview"', 'class="ulukaupagetextview"');
           return html;
