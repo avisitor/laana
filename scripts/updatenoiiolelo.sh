@@ -17,6 +17,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOSTNAME=$(hostname -f)
 SUBJECT="Noiilolelo indexing on $HOSTNAME"
 SENDER=robw@worldspot.com
+SENDER=test@worldspot.com
 RECIPIENT=test@worldspot.com
 RECIPIENT=robw@worldspot.com
 
