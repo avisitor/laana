@@ -45,6 +45,10 @@ cd /var/www/html/noiiolelo
 
 ### Fast and full runs
 
+`run-tests.sh` holds an exclusive `flock` for the configured `DB_DATABASE` for
+the duration of the run and exits with an error if another run already holds
+it.
+
 `run-tests.sh` defaults to **fast mode**: it excludes the `Integration` and
 `Source` suites and the `slow` group (the live re-scrape/re-embed test), and
 limits data providers to MySQL. This keeps the usual ~2 minute runtime down

@@ -422,6 +422,33 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# ─── Exclusive test run lock ────────────────────────────────────────────────
+# Tests touch the shared MySQL database and live search services. Refuse to
+# start when another run already holds this database's lock so concurrent runs
+# cannot interfere with each other. flock releases automatically on exit/crash.
+if ! command -v flock >/dev/null 2>&1; then
+    echo "Error: flock is required to serialize test runs but was not found." >&2
+    exit 1
+fi
+LOCK_DB_NAME="${DB_DATABASE:-}"
+if [ -z "$LOCK_DB_NAME" ]; then
+    LOCK_DB_NAME=$(grep -E '^DB_DATABASE=' "$SERVER_DIR/.env" 2>/dev/null | tail -1 | cut -d= -f2- | sed "s/^[\"']//; s/[\"'][[:space:]]*$//" || true)
+fi
+if [ -z "$LOCK_DB_NAME" ]; then
+    echo "Error: DB_DATABASE is not set in the environment or $SERVER_DIR/.env" >&2
+    exit 1
+fi
+TEST_DB_LOCK_FILE="${TMPDIR:-/tmp}/noiiolelo-tests-${LOCK_DB_NAME}.lock"
+exec 9>>"$TEST_DB_LOCK_FILE"
+if ! flock -n 9; then
+    LOCK_HOLDER=$(tr '\n' ' ' < "$TEST_DB_LOCK_FILE" 2>/dev/null | sed 's/[[:space:]]*$//' || true)
+    echo "Error: another test suite is already running against database '$LOCK_DB_NAME'" \
+        "${LOCK_HOLDER:+($LOCK_HOLDER)}." >&2
+    echo "       Wait for it to finish before starting another run." >&2
+    exit 1
+fi
+printf 'pid=%s started=%s\n' "$$" "$(date -Iseconds)" > "$TEST_DB_LOCK_FILE"
+
 if [ "$FAST" -eq 1 ]; then
     export NOIIOLELO_TEST_FAST=1
     PHPUNIT_FAST_ARGS=(--exclude-testsuite=Integration,Source --exclude-group=slow)
