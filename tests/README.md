@@ -59,7 +59,11 @@ tests, use:
 ./tests/run-tests.sh --full
 ```
 
-`--fast` is accepted explicitly as well.
+`--fast` is accepted explicitly as well. Provider-specific tests omitted by
+fast mode are skipped with `EXPECTED_SKIP:` in the message, so they are
+distinguishable from a misconfigured provider list and do not trigger the
+shared `diagnose.sh` LLM run; full mode runs them. Other intentionally
+expected skips can use the same `EXPECTED_SKIP:` prefix in `markTestSkipped()`.
 
 ### Run Specific Test Suite
 

@@ -155,9 +155,7 @@ class OpsEndpointTest extends BaseTestCase
 
     public function testGetPageHtmlWithDifferentOrdering(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $output1 = $this->executeEndpoint('ops/getPageHtml.php', [
             'word' => 'aloha',
@@ -229,9 +227,7 @@ class OpsEndpointTest extends BaseTestCase
 
     public function testVectorSearchMode(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $output = $this->executeEndpoint('ops/getPageHtml.php', [
             'word' => 'aloha',
@@ -246,10 +242,7 @@ class OpsEndpointTest extends BaseTestCase
 
     public function testProviderSwitchingDuringSession(): void
     {
-        $providers = $this->getValidProviders();
-        if (count($providers) < 2) {
-            $this->markTestSkipped('Need at least 2 providers for switching test');
-        }
+        $providers = $this->skipUnlessMultipleProvidersTested();
 
         $pattern1 = $providers[0] === 'MySQL' ? 'exact' : 'match';
         $pattern2 = $providers[1] === 'MySQL' ? 'exact' : 'match';
@@ -272,6 +265,6 @@ class OpsEndpointTest extends BaseTestCase
 
     public static function providerNamesProvider(): array
     {
-        return array_map(fn($name) => [$name], self::testProviders());
+        return array_map(fn($name) => [$name], self::activeProviders());
     }
 }

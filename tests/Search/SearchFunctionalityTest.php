@@ -16,9 +16,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testMySQLExactSearch(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $provider = getTestProvider('MySQL');
         $results = $provider->getSentences('aloha', 'exact', 1);
@@ -39,9 +37,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testMySQLAnyWordSearch(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $provider = getTestProvider('MySQL');
         $results = $provider->getSentences('aloha mahalo', 'any', 1);
@@ -61,9 +57,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testMySQLAllWordsSearch(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $provider = getTestProvider('MySQL');
         $results = $provider->getSentences('aloha mahalo', 'all', 1);
@@ -79,9 +73,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testMySQLRegexSearch(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $provider = getTestProvider('MySQL');
         $results = $provider->getSentences('^aloha', 'regex', 1);
@@ -97,9 +89,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testElasticsearchMatchSearch(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $provider = getTestProvider('Elasticsearch');
         $results = $provider->getSentences('aloha', 'match', 1);
@@ -119,9 +109,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testElasticsearchPhraseSearch(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $provider = getTestProvider('Elasticsearch');
         $results = $provider->getSentences('aloha mai', 'phrase', 1);
@@ -137,9 +125,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testElasticsearchHybridSearch(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $provider = getTestProvider('Elasticsearch');
         $results = $provider->getSentences('aloha', 'hybrid', 1);
@@ -212,9 +198,7 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public function testElasticsearchHybridCountReturnsNegativeOne(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $provider = getTestProvider('Elasticsearch');
         $count = $provider->getMatchingSentenceCount('aloha', 'hybrid', -1, []);
@@ -225,6 +209,6 @@ class SearchFunctionalityTest extends BaseTestCase
 
     public static function providerNamesProvider(): array
     {
-        return array_map(fn($name) => [$name], self::testProviders());
+        return array_map(fn($name) => [$name], self::activeProviders());
     }
 }

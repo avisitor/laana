@@ -32,10 +32,7 @@ class ProviderInterfaceTest extends BaseTestCase
 
     public function testProviderSwitching(): void
     {
-        $providers = $this->getValidProviders();
-        if (count($providers) < 2) {
-            $this->markTestSkipped('Need at least 2 providers for switching test');
-        }
+        $providers = $this->skipUnlessMultipleProvidersTested();
 
         $first = getTestProvider($providers[0]);
         $this->assertEquals($providers[0], $first->getName());
@@ -47,7 +44,7 @@ class ProviderInterfaceTest extends BaseTestCase
 
     public static function providerNamesProvider(): array
     {
-        return array_map(fn($name) => [$name], self::testProviders());
+        return array_map(fn($name) => [$name], self::activeProviders());
     }
 
     #[DataProvider('providerNamesProvider')]
@@ -64,9 +61,7 @@ class ProviderInterfaceTest extends BaseTestCase
 
     public function testMySQLSearchModes(): void
     {
-        if (!$this->isValidProvider('MySQL')) {
-            $this->markTestSkipped('MySQL provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('MySQL');
 
         $provider = getTestProvider('MySQL');
         $modes = $provider->getAvailableSearchModes();
@@ -80,9 +75,7 @@ class ProviderInterfaceTest extends BaseTestCase
 
     public function testElasticsearchSearchModes(): void
     {
-        if (!$this->isValidProvider('Elasticsearch')) {
-            $this->markTestSkipped('Elasticsearch provider not in valid provider list');
-        }
+        $this->skipUnlessProviderTested('Elasticsearch');
 
         $provider = getTestProvider('Elasticsearch');
         $modes = $provider->getAvailableSearchModes();
