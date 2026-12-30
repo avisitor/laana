@@ -358,7 +358,7 @@ run_tests() {
     echo "📄 Text report: $TEXT_REPORT"
     if [ -f "$JSON_REPORT" ]; then
         if [ "${DIAGNOSE:-0}" = "1" ]; then
-            DIAGNOSE_SH="$(cd "$TEST_DIR" && while [ "$PWD" != "/" ]; do [ -f "diagnose.sh" ] && { echo "$PWD/diagnose.sh"; break; }; cd ..; done)"
+            DIAGNOSE_SH="$(cd "$TEST_DIR" && while [ "$PWD" != "/" ]; do [ -f "$PWD/tests/diagnose.sh" ] && { echo "$PWD/tests/diagnose.sh"; break; }; cd ..; done)"
             if [ -n "$DIAGNOSE_SH" ] && [ -f "$DIAGNOSE_SH" ]; then
                 echo "🔎 Running diagnostics..."
                 bash "$DIAGNOSE_SH" "$JSON_REPORT"
