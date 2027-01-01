@@ -79,7 +79,7 @@ php scripts/save.php --provider=postgres --parser=keaolama
 | Option | Meaning |
 |---|---|
 | `--provider=mysql\|postgres\|es\|elasticsearch\|os\|opensearch` | Storage backend (default `mysql`). `mysql` → `MySQLSaveManager`, `es`/`elasticsearch` → `ElasticsearchSaveManager`, `os`/`opensearch` → `OpenSearchSaveManager` (same flow, OpenSearch client), `postgres` → `PostgresSaveManager`. Any other value fails loudly on STDERR with exit 1 — there is no silent fallback to MySQL. `--provider=postgres` scrapes through the MySQL flow (MySQL stays the catalog of record, keeping IDs in parity with `pg_import.php`), then mirrors every selected source into Postgres (data, 384/1024-dim vectors, metrics, grammar patterns) in one transaction per source and refreshes `grammar_pattern_counts` once per run; its Summary JSON reports `pg_mirror_failures` and `patterns_saved` |
-| `--parser=KEY` | Site parser key (optional when `--sourceid` resolves it from the source's registered groupname): `nupepa`, `ulukau`, `ulukaulocal`, `keaolama`, `kauakukalahale`, `kapaamoolelo`, `baibala`, `ehooululahui`, `kaiwakiloumoku`, `kaulanapilina` — defined in `scripts/parsers.php` |
+| `--parser=KEY` | Site parser key (optional when `--sourceid` resolves it from the source's registered groupname): `nupepa`, `ulukau`, `ulukaulocal`, `localtext`/`sources`, `keaolama`, `kauakukalahale`, `kapaamoolelo`, `baibala`, `ehooululahui`, `kaiwakiloumoku`, `kaulanapilina` — defined in `scripts/parsers.php` |
 | `--sourceid=ID` | Process a single source; with no `--parser`, the parser key is resolved from the source's groupname in the selected backend |
 | `--minsourceid=/--maxsourceid=` | Source ID range |
 | `--remote=ID` | Re-catalog just the metadata for this sourceid from its live page (no content fetch) |
@@ -98,6 +98,32 @@ php scripts/save.php --provider=postgres --parser=keaolama
 With no `--parser`, `--sourceid`, source ID range, or `--remote`, the script prints usage and exits 1 instead of starting a full-corpus run.
 
 Engine details: [ELASTICSEARCH_SAVE_MANAGER.md](ELASTICSEARCH_SAVE_MANAGER.md).
+
+## Ingesting static local text sources
+
+The `sources` parser (`SourcesText` in `db/parsehtml.php`, also registered as
+`localtext`; groupname `localtext`) ingests plain-text files from a local
+directory instead of scraping a remote site. The directory is set by
+`SOURCES_DIR` in `.env` (default: `$BASEDIR/sources`, i.e.
+`/var/www/html/noiiolelo/sources`). Every `.txt` file directly in that
+directory is one document: the filename without `.txt` becomes its title and
+`sourcename`, and the file's real path is its `link`.
+
+```bash
+# List the files the parser discovered
+php scripts/getList.php --parser=sources
+
+# Ingest them through any save provider
+php scripts/save.php --provider=mysql --parser=sources
+php scripts/save.php --provider=es --parser=sources --dryrun
+```
+
+Parsing cleans each file before sentence extraction: a UTF-8 BOM is removed,
+CR/CRLF line endings are normalized to LF, and editorial `word (sic correction)`
+annotations are resolved to `correction` (for example `makoa (sic makou)`
+becomes `makou`). An uncertain `(sic ?)` annotation is removed without changing
+the surrounding text. Files in `sources/*.txt` are git-ignored; see
+[`sources/README.md`](../sources/README.md).
 
 ## Building the Elasticsearch corpus from MySQL
 

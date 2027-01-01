@@ -3621,9 +3621,10 @@ private function formatResults(array $response, string $mode,
                 // Success - return the next ID
                 return (string)$nextId;
                 
-            } catch (ClientResponseException $e) {
+            } catch (\Throwable $e) {
+                $status = $this->httpExceptionStatus($e);
                 // If counter doesn't exist, initialize it
-                if ($e->getCode() === 404) {
+                if ($status === 404) {
                     try {
                         // Initialize counter based on existing data
                         $maxId = $this->findMaxSourceIdFromData();
@@ -3654,7 +3655,7 @@ private function formatResults(array $response, string $mode,
                             continue;
                         }
                     }
-                } elseif ($e->getCode() === 409) {
+                } elseif ($status === 409) {
                     // Conflict - another process updated the counter, retry
                     if ($retry < $maxRetries - 1) {
                         usleep(50000); // 50ms delay
@@ -3667,6 +3668,19 @@ private function formatResults(array $response, string $mode,
         }
         
         throw new \RuntimeException("Failed to get next source ID after $maxRetries retries");
+    }
+
+    /**
+     * HTTP status for either driver's exception hierarchy. Elasticsearch's
+     * ClientResponseException exposes it via getCode(); OpenSearch's
+     * NotFoundHttpException uses getStatusCode().
+     */
+    private function httpExceptionStatus(\Throwable $e): int
+    {
+        if (method_exists($e, 'getStatusCode')) {
+            return (int)$e->getStatusCode();
+        }
+        return (int)$e->getCode();
     }
     
     /**

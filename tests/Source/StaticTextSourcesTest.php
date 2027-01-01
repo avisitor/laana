@@ -1,0 +1,190 @@
+<?php
+
+namespace Noiiolelo\Tests\Source;
+
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../db/parsehtml.php';
+
+/**
+ * Static plain-text sources discovered from the sources/ directory.
+ */
+class StaticTextSourcesTest extends TestCase
+{
+    private string $tmpDir;
+
+    protected function setUp(): void
+    {
+        $this->tmpDir = sys_get_temp_dir() . '/noiiolelo_sources_test_' . uniqid('', true);
+        mkdir($this->tmpDir);
+    }
+
+    protected function tearDown(): void
+    {
+        if (!is_dir($this->tmpDir)) {
+            return;
+        }
+        foreach (scandir($this->tmpDir) as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $this->tmpDir . '/' . $entry;
+            if (is_dir($path)) {
+                rmdir($path);
+            } else {
+                unlink($path);
+            }
+        }
+        rmdir($this->tmpDir);
+    }
+
+    public function testDocumentListDiscoversTxtFilesAndIgnoresOtherEntries(): void
+    {
+        $pukePath = $this->tmpDir . '/Puke Hainakolo.txt';
+        $anotherPath = $this->tmpDir . '/Another Book.TXT';
+        file_put_contents($pukePath, "Puke text\n");
+        file_put_contents($anotherPath, "Another text\n");
+        file_put_contents($this->tmpDir . '/notes.md', "Not a source\n");
+        file_put_contents($this->tmpDir . '/.hidden.txt', "Hidden\n");
+        mkdir($this->tmpDir . '/nested.txt');
+
+        $parser = new \SourcesText(['sourcesDir' => $this->tmpDir]);
+        $docs = $parser->getDocumentList();
+
+        $this->assertCount(2, $docs);
+        $this->assertSame('Another Book', $docs[0]['sourcename']);
+        $this->assertSame('Puke Hainakolo', $docs[1]['sourcename']);
+
+        foreach ($docs as $doc) {
+            $this->assertSame('localtext', $doc['groupname']);
+            $this->assertSame($doc['sourcename'], $doc['title']);
+            $this->assertSame($doc['link'], $doc['url']);
+            $this->assertFileExists($doc['link']);
+            $this->assertArrayHasKey('authors', $doc);
+        }
+        $this->assertSame(realpath($pukePath), $docs[1]['link']);
+        $this->assertSame(realpath($anotherPath), $docs[0]['link']);
+    }
+
+    public function testSourcesDirCanBeConfiguredViaEnv(): void
+    {
+        $path = $this->tmpDir . '/Env Book.txt';
+        file_put_contents($path, "Text\n");
+
+        $hadEnv = array_key_exists('SOURCES_DIR', $_ENV);
+        $oldEnv = $_ENV['SOURCES_DIR'] ?? null;
+        $oldGetenv = getenv('SOURCES_DIR');
+        $_ENV['SOURCES_DIR'] = $this->tmpDir;
+        putenv('SOURCES_DIR=' . $this->tmpDir);
+
+        try {
+            $parser = new \SourcesText();
+            $docs = $parser->getDocumentList();
+
+            $this->assertCount(1, $docs);
+            $this->assertSame('Env Book', $docs[0]['sourcename']);
+            $this->assertSame(realpath($path), $docs[0]['link']);
+        } finally {
+            if ($hadEnv) {
+                $_ENV['SOURCES_DIR'] = $oldEnv;
+            } else {
+                unset($_ENV['SOURCES_DIR']);
+            }
+            if ($oldGetenv === false) {
+                putenv('SOURCES_DIR');
+            } else {
+                putenv('SOURCES_DIR=' . $oldGetenv);
+            }
+        }
+    }
+
+    public function testCleanTextStripsBomAndNormalizesCrlf(): void
+    {
+        $parser = new \SourcesText();
+        $input = "\xEF\xBB\xBFLine one\r\nLine two\rLine three\n";
+
+        $this->assertSame("Line one\nLine two\nLine three\n", $parser->cleanText($input));
+    }
+
+    public function testCleanTextReplacesSicAnnotationsWithCorrections(): void
+    {
+        $parser = new \SourcesText();
+        $input = 'I ko makoa (sic makou) panee; E (sic e) hana. '
+            . 'He aha ka “palao (sic palaoa) lawalu?”';
+
+        $this->assertSame(
+            'I ko makou panee; e hana. He aha ka “palaoa lawalu?”',
+            $parser->cleanText($input)
+        );
+    }
+
+    public function testCleanTextPreservesLeadingPunctuationAndNestedParentheses(): void
+    {
+        $parser = new \SourcesText();
+
+        $this->assertSame(
+            'keia (Kaholoholokai), ua hele',
+            $parser->cleanText('keia (Kaholohelokai (sic Kaholoholokai)), ua hele')
+        );
+        $this->assertSame(
+            'a Heke (w), i hele',
+            $parser->cleanText('a Heke w (sic (w)), i hele')
+        );
+    }
+
+    public function testCleanTextKeepsOriginalWordWhenCorrectionIsUncertain(): void
+    {
+        $parser = new \SourcesText();
+
+        $this->assertSame(
+            '“Owai ko olua inoa” i ninau mai ai',
+            $parser->cleanText('“Owai ko olua inoa (sic ?)” i ninau mai ai')
+        );
+        $this->assertSame(
+            'i ka hula. A hea kaua',
+            $parser->cleanText('i ka hula. (sic ?) A hea kaua')
+        );
+    }
+
+    public function testGetContentsReadsAndCleansStaticFile(): void
+    {
+        $path = $this->tmpDir . '/sample.txt';
+        file_put_contents($path, "\xEF\xBB\xBFI ko makoa (sic makou) panee\r\nLine two\r\n");
+
+        $parser = new \SourcesText();
+
+        $this->assertSame("I ko makou panee\nLine two\n", $parser->getContents($path));
+    }
+
+    public function testGetContentsThrowsForMissingFile(): void
+    {
+        $parser = new \SourcesText();
+
+        $this->expectException(\RuntimeException::class);
+        $parser->getContents($this->tmpDir . '/missing.txt');
+    }
+
+    public function testInitializeUsesFilenameAsTitleAndSourcename(): void
+    {
+        $path = $this->tmpDir . '/Puke Hainakolo.txt';
+        file_put_contents($path, "Text\n");
+
+        $parser = new \SourcesText();
+        $parser->initialize($path);
+
+        $this->assertSame('Puke Hainakolo', $parser->metadata['title']);
+        $this->assertSame('Puke Hainakolo', $parser->metadata['sourcename']);
+    }
+
+    public function testParserIsRegisteredInParserMap(): void
+    {
+        require_once __DIR__ . '/../../scripts/parsers.php';
+
+        $this->assertArrayHasKey('sources', $GLOBALS['parsermap']);
+        $this->assertArrayHasKey('localtext', $GLOBALS['parsermap']);
+        $this->assertInstanceOf(\SourcesText::class, $GLOBALS['parsermap']['sources']);
+        $this->assertInstanceOf(\SourcesText::class, $GLOBALS['parsermap']['localtext']);
+        $this->assertSame('localtext', $GLOBALS['parsermap']['sources']->groupname);
+        $this->assertSame('localtext', $GLOBALS['parsermap']['localtext']->groupname);
+    }
+}

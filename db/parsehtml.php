@@ -802,6 +802,169 @@ class TextParse extends HTMLParse {
     }
 }
 
+/**
+ * Static plain-text sources stored in a local directory.
+ *
+ * Each .txt file directly under sourcesDir is one document. Discovery mirrors
+ * remote-site parsers: getDocumentList() enumerates the available sources and
+ * getContents() returns the document text for a document link.
+ */
+class SourcesText extends TextParse {
+    public $logName = "SourcesText";
+    public $groupname = "localtext";
+    protected $sourcesDir;
+
+    public function __construct($options = ['preprocess' => false]) {
+        parent::__construct($options);
+        if (isset($options['sourcesDir']) && trim((string)$options['sourcesDir']) !== '') {
+            $this->sourcesDir = trim((string)$options['sourcesDir']);
+        }
+    }
+
+    protected function resolveSourcesDir() {
+        if ($this->sourcesDir !== null) {
+            return $this->sourcesDir;
+        }
+        $configured = $_ENV['SOURCES_DIR'] ?? getenv('SOURCES_DIR');
+        if (is_string($configured) && trim($configured) !== '') {
+            return trim($configured);
+        }
+        return dirname(__DIR__) . '/sources';
+    }
+
+    public function getDocumentList() {
+        $this->funcName = "getDocumentList";
+        $sourcesDir = $this->resolveSourcesDir();
+        if (!is_dir($sourcesDir)) {
+            throw new RuntimeException("Sources directory not found: {$sourcesDir}");
+        }
+
+        $docs = [];
+        $entries = scandir($sourcesDir);
+        if ($entries === false) {
+            throw new RuntimeException("Unable to read sources directory: {$sourcesDir}");
+        }
+
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.')) {
+                continue;
+            }
+            $path = $sourcesDir . DIRECTORY_SEPARATOR . $entry;
+            if (!is_file($path) || strtolower(pathinfo($entry, PATHINFO_EXTENSION)) !== 'txt') {
+                continue;
+            }
+            $resolved = realpath($path) ?: $path;
+            $title = pathinfo($entry, PATHINFO_FILENAME);
+            $docs[] = [
+                'sourcename' => $title,
+                'title' => $title,
+                'link' => $resolved,
+                'url' => $resolved,
+                'image' => '',
+                'groupname' => $this->groupname,
+                'authors' => '',
+                'date' => '',
+            ];
+        }
+
+        usort($docs, function ($a, $b) {
+            return strcasecmp($a['sourcename'], $b['sourcename'])
+                ?: strcmp($a['link'], $b['link']);
+        });
+
+        return $docs;
+    }
+
+    public function initialize($baseurl) {
+        $this->url = $this->baseurl = $baseurl;
+        $title = pathinfo($baseurl, PATHINFO_FILENAME);
+        $this->metadata['title'] = $title;
+        $this->metadata['sourcename'] = $title;
+        $this->metadata['authors'] = '';
+        $this->metadata['date'] = '1970-01-01';
+        $this->metadata['source_urls'] = [$baseurl];
+    }
+
+    public function getContents($url, $options = []) {
+        $this->funcName = "getContents";
+        if (!is_file($url) || !is_readable($url)) {
+            throw new RuntimeException("Unable to read source file: $url");
+        }
+        $contents = @file_get_contents($url);
+        if ($contents === false) {
+            throw new RuntimeException("Unable to read source file: $url");
+        }
+        return $this->cleanText($contents);
+    }
+
+    /**
+     * Normalize static-source text: strip a UTF-8 BOM, normalize line endings,
+     * and apply `word (sic correction)` annotations in the text.
+     */
+    public function cleanText($text) {
+        $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        return $this->applySicCorrections($text);
+    }
+
+    private function applySicCorrections($text) {
+        $result = '';
+        $offset = 0;
+        $length = strlen($text);
+
+        while (($pos = stripos($text, '(sic', $offset)) !== false) {
+            $next = $pos + 4 < $length ? $text[$pos + 4] : '';
+            if ($next !== '' && ctype_alpha($next)) {
+                $result .= substr($text, $offset, $pos + 4 - $offset);
+                $offset = $pos + 4;
+                continue;
+            }
+
+            $close = $this->findMatchingParen($text, $pos);
+            if ($close === null) {
+                break;
+            }
+
+            $correction = trim(substr($text, $pos + 4, $close - $pos - 4));
+            $before = substr($text, $offset, $pos - $offset);
+
+            if ($correction === '' || $correction === '?') {
+                $result .= preg_replace('/[ \t]+$/', '', $before);
+            } else {
+                $trimmed = rtrim($before);
+                if (preg_match('/^(.*?)([^\s]+)$/us', $trimmed, $matches)) {
+                    $token = $matches[2];
+                    preg_match('/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/us', $token, $parts);
+                    $lead = $parts[1] ?? '';
+                    $trail = $parts[3] ?? '';
+                    $result .= $matches[1] . $lead . $correction . $trail;
+                } else {
+                    $result .= $trimmed;
+                }
+            }
+            $offset = $close + 1;
+        }
+
+        return $result . substr($text, $offset);
+    }
+
+    private function findMatchingParen($text, $openPos) {
+        $length = strlen($text);
+        $depth = 0;
+        for ($i = $openPos; $i < $length; $i++) {
+            if ($text[$i] === '(') {
+                $depth++;
+            } elseif ($text[$i] === ')') {
+                $depth--;
+                if ($depth === 0) {
+                    return $i;
+                }
+            }
+        }
+        return null;
+    }
+}
+
 class UlukauHTML extends HTMLParse {
     protected $boilerplatePatterns = [];
     protected $publisherKeywords = [];

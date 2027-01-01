@@ -9,7 +9,7 @@ frontend and a JSON API.
 
 | Document | Contents |
 |---|---|
-| [INGESTION.md](INGESTION.md) | Command-line scripts for ingesting, copying, and maintaining data (web → ES, web → MySQL, MySQL → ES, Postgres backfill, grammar-pattern population, entity/graph tooling, deletion and cleanup) |
+| [INGESTION.md](INGESTION.md) | Command-line scripts for ingesting, copying, and maintaining data (web and static local text → ES/MySQL/Postgres, MySQL → ES, Postgres backfill, grammar-pattern population, entity/graph tooling, deletion and cleanup) |
 | [SEARCHING.md](SEARCHING.md) | How search works: providers, search modes per provider, ordering, the JSON API, and search statistics |
 | [WEB_PAGES.md](WEB_PAGES.md) | Every web page / view: the index.php tabs (search, sources, resources, grammar, stats), context/raw pages, dashboards, and the browser-driven ingestion pages |
 | [INDEX_STRUCTURES.md](INDEX_STRUCTURES.md) | Storage layouts for each provider: Elasticsearch/OpenSearch indices and mappings, the MySQL Laana schema, and the Postgres schema |
