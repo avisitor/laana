@@ -28,10 +28,13 @@ whole-line markers on `SourcesText` (`$startMarkers` /
 `$endMarkers` in `db/parsehtml.php`), initially `ʻŌlelo Hoʻākāka na
 Hooulumahiehie` and `Pākuʻina 1: He Moʻokūʻauhau`. Markers match a whole line
 (ignoring surrounding whitespace, case-sensitive), so Table of Contents lines
-with dot leaders do not trigger a cut. If a configured marker is absent, the
-parser logs it and leaves the document intact; per-document markers can be
-added later if a document needs different boundaries. Only indexed sentences
-are trimmed — HTML and Plain views show the full document.
+with dot leaders do not trigger a cut (diacritics and case are significant).
+If no start marker matches, or an end marker appears before the start, the
+parser logs it and passes the full document through unchanged; if only the end
+marker is missing, it logs that and keeps everything after the start marker.
+Per-document markers can be added later if a document needs different
+boundaries. Only indexed sentences are trimmed — HTML and Plain views show the
+full document.
 
 Commands:
 

@@ -310,4 +310,37 @@ class StaticTextSourcesTest extends TestCase
         $this->assertStringContainsString('Pākuʻina 1: He Moʻokūʻauhau', $contents);
         $this->assertStringContainsString('Appendix line.', $contents);
     }
+
+    public function testTrimByMarkersKeepsBodyWhenEndMarkerMissing(): void
+    {
+        $parser = new \SourcesText();
+        $joined = implode("\n", $parser->extractSentencesFromHTML(
+            "Preamble line\nʻŌlelo Hoʻākāka na Hooulumahiehie\nBody sentence here.\n"
+        ));
+
+        $this->assertStringNotContainsString('Preamble line', $joined);
+        $this->assertStringContainsString('Body sentence here.', $joined);
+    }
+
+    public function testTrimByMarkersLogsSourceAndMissingMarker(): void
+    {
+        $parser = new class extends \SourcesText {
+            public array $logs = [];
+            public function log($obj, $prefix = "") {
+                $this->logs[] = (string)$obj;
+            }
+        };
+        $parser->initialize('/tmp/My Book.pdf');
+        $trimmed = $parser->trimByMarkers(
+            "Preamble\nʻŌlelo Hoʻākāka na Hooulumahiehie\nBody sentence here.\n"
+        );
+
+        $funcName = (new \ReflectionProperty(\HtmlParse::class, 'funcName'))->getValue($parser);
+        $this->assertSame('trimByMarkers', $funcName);
+        $this->assertStringNotContainsString('Preamble', $trimmed);
+        $this->assertStringContainsString('Body sentence here.', $trimmed);
+        $logText = implode("\n", $parser->logs);
+        $this->assertStringContainsString('My Book', $logText);
+        $this->assertStringContainsString('Pākuʻina 1: He Moʻokūʻauhau', $logText);
+    }
 }

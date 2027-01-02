@@ -911,6 +911,8 @@ class SourcesText extends TextParse {
      */
     public function trimByMarkers(string $text): string
     {
+        $this->funcName = "trimByMarkers";
+        $source = $this->metadata['sourcename'] ?? $this->baseurl ?? 'unknown';
         if ($text === '') {
             return $text;
         }
@@ -926,7 +928,7 @@ class SourcesText extends TextParse {
             }
         }
         if ($start === null) {
-            $this->log("No local source start marker found");
+            $this->log("No local source start marker found for {$source}: " . implode(', ', $this->startMarkers));
             return $text;
         }
         $end = null;
@@ -937,11 +939,11 @@ class SourcesText extends TextParse {
             }
         }
         if ($end !== null && $end < $start) {
-            $this->log("Local source end marker precedes start marker");
+            $this->log("Local source end marker precedes start marker for {$source}");
             return $text;
         }
         if ($end === null) {
-            $this->log("No local source end marker found");
+            $this->log("No local source end marker found for {$source}: " . implode(', ', $this->endMarkers));
             $end = count($lines);
         }
         return implode("\n", array_slice($lines, $start, $end - $start));
