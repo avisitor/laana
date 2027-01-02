@@ -102,12 +102,17 @@ Engine details: [ELASTICSEARCH_SAVE_MANAGER.md](ELASTICSEARCH_SAVE_MANAGER.md).
 ## Ingesting static local text sources
 
 The `sources` parser (`SourcesText` in `db/parsehtml.php`, also registered as
-`localtext`; groupname `localtext`) ingests plain-text files from a local
+`localtext`; groupname `localtext`) ingests `.txt` and `.pdf` files from a local
 directory instead of scraping a remote site. The directory is set by
 `SOURCES_DIR` in `.env` (default: `$BASEDIR/sources`, i.e.
-`/var/www/html/noiiolelo/sources`). Every `.txt` file directly in that
-directory is one document: the filename without `.txt` becomes its title and
-`sourcename`, and the file's real path is its `link`.
+`/var/www/html/noiiolelo/sources`). Every supported file directly in that
+directory is one document: the filename without its extension becomes its title
+and `sourcename`, and the file's real path is its `link`.
+
+PDF text is extracted at ingestion time by `Noiiolelo\PdfFileExtractor` using
+`pdftotext -layout -enc UTF-8` (poppler-utils, required for PDF sources). A
+missing binary, failed extraction, or a scanned PDF with no extractable text
+throws a `\RuntimeException` rather than indexing empty content.
 
 ```bash
 # List the files the parser discovered
@@ -118,12 +123,20 @@ php scripts/save.php --provider=mysql --parser=sources
 php scripts/save.php --provider=es --parser=sources --dryrun
 ```
 
-Parsing cleans each file before sentence extraction: a UTF-8 BOM is removed,
-CR/CRLF line endings are normalized to LF, and editorial `word (sic correction)`
-annotations are resolved to `correction` (for example `makoa (sic makou)`
-becomes `makou`). An uncertain `(sic ?)` annotation is removed without changing
-the surrounding text. Files in `sources/*.txt` are git-ignored; see
-[`sources/README.md`](../sources/README.md).
+Parsing cleans the extracted text before sentence extraction: a UTF-8 BOM is
+removed, CR/CRLF line endings and `pdftotext` form-feed page breaks are
+normalized to LF, and editorial `word (sic correction)` annotations are
+resolved to `correction` (for example `makoa (sic makou)` becomes `makou`). An
+uncertain `(sic ?)` annotation is removed without changing the surrounding
+text. On the Sources tab, the Name link serves `.txt` as `text/plain` and
+`.pdf` inline as `application/pdf` via `ops/localtext.php`; HTML and Plain
+views show the extracted text with line breaks intact.
+
+Supported extensions and their extractors/MIME types live in
+`Noiiolelo\LocalSourceRegistry` (`lib/LocalSourceRegistry.php`). To add another
+document format, implement `Noiiolelo\LocalSourceExtractorInterface` and
+register it there. Files in `sources/*.txt` and `sources/*.pdf` are git-ignored;
+see [`sources/README.md`](../sources/README.md).
 
 ## Building the Elasticsearch corpus from MySQL
 
