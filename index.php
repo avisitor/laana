@@ -17,6 +17,7 @@ $pattern = isset($_GET['searchpattern']) ? $_GET['searchpattern'] : "";
 $from = isset($_GET['from']) ? $_GET['from'] : "";
 $to = isset($_GET['to']) ? $_GET['to'] : "";
 $groupname = isset($_GET['group']) ? $_GET['group'] : "";
+$sourceFilter = \Noiiolelo\SourceFilter::fromRequest($_GET);
 if( $word ) {
     if( $pattern == 'regex' ) {
         $word = urlencode( $word );
@@ -560,7 +561,7 @@ $(document).ready(function() {
          </iframe>
          
          <div style="margin-bottom: 1em;">
-             <input type="text" id="source-search" placeholder="Filter sources..." style="width: 300px; padding: 0.5em;" />
+             <input type="text" id="source-search" value="<?=htmlspecialchars($sourceFilter, ENT_QUOTES, 'UTF-8')?>" placeholder="Filter sources..." style="width: 300px; padding: 0.5em;" />
          </div>
          
          <div style="overflow-x: auto; max-width: 100%;">
@@ -581,7 +582,7 @@ $(document).ready(function() {
       
       <script>
       $(document).ready(function() {
-          let searchTerm = '';
+          let searchTerm = <?=json_encode($sourceFilter, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
           let pageNum = 1;
           let isLoading = false;
           let hasMore = true;
