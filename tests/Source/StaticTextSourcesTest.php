@@ -343,4 +343,21 @@ class StaticTextSourcesTest extends TestCase
         $this->assertStringContainsString('My Book', $logText);
         $this->assertStringContainsString('Pākuʻina 1: He Moʻokūʻauhau', $logText);
     }
+
+    public function testTrimByMarkersLogsInvalidUtf8(): void
+    {
+        $parser = new class extends \SourcesText {
+            public array $logs = [];
+            public function log($obj, $prefix = "") {
+                $this->logs[] = (string)$obj;
+            }
+        };
+        $parser->initialize('/tmp/Invalid UTF8.pdf');
+        $invalid = "Preamble\n\xFF\nBody\n";
+
+        $this->assertSame($invalid, $parser->trimByMarkers($invalid));
+        $logText = implode("\n", $parser->logs);
+        $this->assertStringContainsString('Invalid UTF-8', $logText);
+        $this->assertStringContainsString('Invalid UTF8', $logText);
+    }
 }

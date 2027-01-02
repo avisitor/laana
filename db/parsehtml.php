@@ -918,6 +918,7 @@ class SourcesText extends TextParse {
         }
         $lines = preg_split('/\R/u', $text);
         if ($lines === false) {
+            $this->log("Invalid UTF-8 in local source {$source}; skipping marker trimming");
             return $text;
         }
         $start = null;
