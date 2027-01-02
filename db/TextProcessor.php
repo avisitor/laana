@@ -104,12 +104,24 @@ class TextProcessor {
         return $text;
     }
 
+    /**
+     * Split prose on sentence punctuation, keeping a closing quote with the
+     * preceding sentence and an opening quote with the next one. Never falls
+     * back to splitting on commas.
+     */
     public function splitLines($text) {
-        $pattern = '/(?<=[.?!])\s+(?=(?![‘ʻ\x{2018}\x{02BB}])[A-ZāĀĒēĪīōŌŪū])/u';
-        $lines = preg_split($pattern, $text, -1, PREG_SPLIT_NO_EMPTY);
-        if (count($lines) < 2) {
-            $lines = preg_split('/\,+/', $text, -1, PREG_SPLIT_NO_EMPTY);
+        $text = preg_replace('/\s+/u', ' ', trim((string)$text));
+        if ($text === '') {
+            return [];
         }
-        return $lines;
+        $text = $this->protectAbbreviations($text);
+        $text = preg_replace_callback(
+            '/([.?!])([”"’\']?)\s+(?=(?:[“"‘ʻ\']|[A-ZĀĒĪŌŪ0-9]))/u',
+            function ($matches) {
+                return $matches[1] . $matches[2] . "\n";
+            },
+            $text
+        );
+        return array_values(array_filter(explode("\n", $text), 'strlen'));
     }
 }
