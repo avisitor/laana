@@ -11,6 +11,12 @@ final class SourceFilter
         if (!isset($get['filter']) || !is_string($get['filter'])) {
             return '';
         }
-        return trim($get['filter']);
+        $filter = trim($get['filter']);
+        // json_encode() returns false on malformed UTF-8, which would render
+        // `let searchTerm = ;` and break the entire Sources script.
+        if (preg_match('//u', $filter) !== 1) {
+            return '';
+        }
+        return $filter;
     }
 }

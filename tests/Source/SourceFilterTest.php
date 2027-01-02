@@ -32,6 +32,12 @@ class SourceFilterTest extends TestCase
         $this->assertSame('', SourceFilter::fromRequest(['filter' => " \t\n "]));
     }
 
+    public function testInvalidUtf8FilterReturnsEmpty(): void
+    {
+        $this->assertSame('', SourceFilter::fromRequest(['filter' => "\xFF"]));
+        $this->assertSame('', SourceFilter::fromRequest(['filter' => "A\xE2\x80"]));
+    }
+
     public function testFilterIsIndependentOfSearchAndGroup(): void
     {
         $this->assertSame('', SourceFilter::fromRequest(['search' => 'hawaii', 'group' => 'localtext']));
