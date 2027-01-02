@@ -347,6 +347,28 @@ class StaticTextSourcesTest extends TestCase
         $this->assertStringContainsString('Pākuʻina 1: He Moʻokūʻauhau', $logText);
     }
 
+    public function testDocumentListUsesKnownPublicationDate(): void
+    {
+        file_put_contents($this->tmpDir . '/Puke Hainakolo.txt', "Text\n");
+        file_put_contents($this->tmpDir . '/Other Book.txt', "Text\n");
+
+        $docs = (new \SourcesText(['sourcesDir' => $this->tmpDir]))->getDocumentList();
+        $byName = array_column($docs, null, 'sourcename');
+
+        $this->assertSame('1907-01-01', $byName['Puke Hainakolo']['date']);
+        $this->assertSame('', $byName['Other Book']['date']);
+    }
+
+    public function testInitializeUsesKnownPublicationDate(): void
+    {
+        $parser = new \SourcesText();
+        $parser->initialize('/tmp/Puke Hainakolo.pdf');
+        $this->assertSame('1907-01-01', $parser->metadata['date']);
+
+        $parser->initialize('/tmp/Other Book.pdf');
+        $this->assertSame('1970-01-01', $parser->metadata['date']);
+    }
+
     public function testTrimByMarkersLogsInvalidUtf8(): void
     {
         $parser = new class extends \SourcesText {

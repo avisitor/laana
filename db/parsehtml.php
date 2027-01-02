@@ -817,6 +817,8 @@ class SourcesText extends TextParse {
     // Shared whole-line markers: documents without a matching marker pass through.
     protected $startMarkers = ['ʻŌlelo Hoʻākāka na Hooulumahiehie'];
     protected $endMarkers = ['Pākuʻina 1: He Moʻokūʻauhau'];
+    // Known publication dates for stand-alone documents (first chapter date).
+    protected $documentDates = ['Puke Hainakolo' => '1907-01-01'];
 
     public function __construct($options = ['preprocess' => false]) {
         parent::__construct($options);
@@ -876,7 +878,7 @@ class SourcesText extends TextParse {
                 'image' => '',
                 'groupname' => $this->groupname,
                 'authors' => '',
-                'date' => '',
+                'date' => $this->documentDates[$title] ?? '',
             ];
         }
 
@@ -894,7 +896,7 @@ class SourcesText extends TextParse {
         $this->metadata['title'] = $title;
         $this->metadata['sourcename'] = $title;
         $this->metadata['authors'] = '';
-        $this->metadata['date'] = '1970-01-01';
+        $this->metadata['date'] = $this->documentDates[$title] ?? '1970-01-01';
         $this->metadata['source_urls'] = [$baseurl];
     }
 
