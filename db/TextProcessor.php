@@ -15,6 +15,12 @@ class TextProcessor {
     public function cleanSentence($sentence) {
         $sentence = str_replace($this->placeholder, '.', $sentence);
         $sentence = preg_replace('/(\s+)(\?|\!)/', '$2', $sentence);
+        // A sentence returned on its own should not carry an isolated opening
+        // or closing double quote left over from splitting dialogue; full
+        // document text in HTML/Plain views still keeps the original quotes.
+        $sentence = trim((string)$sentence);
+        $sentence = preg_replace('/^["“”]+|["“”]+$/u', '', $sentence);
+        $sentence = trim($sentence);
         
         // Ensure valid UTF-8 encoding
         if (!mb_check_encoding($sentence, 'UTF-8')) {

@@ -70,6 +70,33 @@ class LocalSentenceSplittingTest extends TestCase
         $this->assertSame('O maua keia i hele mai la e ike ia oe.', $lines[2]);
     }
 
+    public function testCleanSentenceStripsIsolatedLeadingAndTrailingDoubleQuotes(): void
+    {
+        $processor = new \TextProcessor();
+
+        $this->assertSame('E nee mai ha olua e ai kakou.', $processor->cleanSentence('“E nee mai ha olua e ai kakou.'));
+        $this->assertSame('Noho mai nei ... no maua.', $processor->cleanSentence('Noho mai nei ... no maua.”'));
+        $this->assertSame('ʻAe.', $processor->cleanSentence('“ʻAe.'));
+        $this->assertSame('He said so.', $processor->cleanSentence('"He said so."'));
+    }
+
+    public function testSourcesTextExtractSentencesStripsBoundaryQuotes(): void
+    {
+        $parser = new \SourcesText();
+        $sentences = $parser->extractSentencesFromHTML(
+            'Pane aku la hoi kona luaui makuahine; “ʻAe. O maua keia i hele mai la. '
+            . 'Noho mai nei maua.” “E nee mai ha olua e ai kakou.'
+        );
+
+        $this->assertSame([
+            'Pane aku la hoi kona luaui makuahine;',
+            'ʻAe.',
+            'O maua keia i hele mai la.',
+            'Noho mai nei maua.',
+            'E nee mai ha olua e ai kakou.',
+        ], $sentences);
+    }
+
     public function testSourcesTextExtractSentencesSplitsDialogueAndParagraphs(): void
     {
         $parser = new \SourcesText();
@@ -81,9 +108,9 @@ class LocalSentenceSplittingTest extends TestCase
 
         $this->assertCount(5, $sentences);
         $this->assertStringStartsWith('Ua ae aku la na makua', $sentences[0]);
-        $this->assertStringStartsWith('“Heaha la auanei hoi', $sentences[1]);
-        $this->assertStringEndsWith('no maua.”', $sentences[2]);
-        $this->assertStringStartsWith('“E nee mai ha olua', $sentences[3]);
+        $this->assertStringStartsWith('Heaha la auanei hoi', $sentences[1]);
+        $this->assertStringEndsWith('no maua.', $sentences[2]);
+        $this->assertStringStartsWith('E nee mai ha olua', $sentences[3]);
         $this->assertSame('Eia au ke ai nei.', $sentences[4]);
     }
 }
