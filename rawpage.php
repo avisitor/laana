@@ -11,6 +11,7 @@ try {
 $sourceID = $_GET['id'] ?: '';
 $type = isset($_GET['simplified']) ? 'text' : 'html';
 $text = '';
+$preWrap = false;
 
 if( $sourceID ) {
     $doc = $provider->getDocument( $sourceID, $type );
@@ -20,7 +21,11 @@ if( $sourceID ) {
         if( $type == 'text' ) {
             $text = str_replace( "\n", "<br />\n", $content );
         } else {
-            $text = $content . "\n";
+            // Static plain-text sources have LF line breaks but no markup;
+            // preserve their formatting instead of letting HTML collapse it.
+            $plainText = !preg_match( '/<[a-zA-Z\/?!][^>]*>/', $content );
+            $preWrap = $plainText;
+            $text = ( $plainText ? htmlspecialchars( $content ) : $content ) . "\n";
         }
     }
 }
@@ -58,7 +63,7 @@ if( !$text ) {
         </script>
     </head>
     <body>
-      <div class="rawtext">
+      <div class="rawtext"<?= $preWrap ? ' style="white-space: pre-wrap;"' : '' ?>>
       <?=$text?>
       </div>
     </body>

@@ -68,7 +68,8 @@ foreach ($sources as $row) {
     $date = $row['date'] ?? '';
     $groupname_val = $row['groupname'] ?? '';
     $group = $groupname_val . " ($sourceid)";
-    $sourcelink = "<a class='fancy' href='$link' target='_blank'>$source</a>";
+    $href = \Noiiolelo\LocalSourceLink::href($link);
+    $sourcelink = "<a class='fancy' href='" . htmlspecialchars($href, ENT_QUOTES) . "' target='_blank'>" . htmlspecialchars($source) . "</a>";
     $count = $row['sentencecount'] ?? 0;
 ?>
 <tr class="source-row">

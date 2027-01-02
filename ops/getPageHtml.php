@@ -129,7 +129,8 @@ function getPage( $params, $provider ) {
                 //continue;
             }
             $link = isset($row['link']) ? $row['link'] : '';
-            $sourcelink = "<a class='fancy' href='$link' target='_blank'>$source</a>";
+            $href = \Noiiolelo\LocalSourceLink::href($link);
+            $sourcelink = "<a class='fancy' href='" . htmlspecialchars($href, ENT_QUOTES) . "' target='_blank'>" . htmlspecialchars($source) . "</a>";
             
             // Need to mark up the sentence and replace diacritics?
             $displaySentence = $provider->processText( $hawaiiantext );

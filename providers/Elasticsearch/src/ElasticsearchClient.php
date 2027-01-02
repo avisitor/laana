@@ -3250,6 +3250,50 @@ private function formatResults(array $response, string $mode,
     }
 
     /**
+     * Count indexed sentences per doc_id using a memory-bounded composite
+     * aggregation (doc_values only). Works for both Elasticsearch and
+     * OpenSearch; returns [] on failure.
+     *
+     * @return array<string,int> Map of doc_id => sentence count
+     */
+    public function getSentenceCountsByDocId( int $pageSize = 10000 ): array
+    {
+        try {
+            $counts = [];
+            $after = null;
+            do {
+                $composite = [
+                    'size' => $pageSize,
+                    'sources' => [
+                        [ 'value' => [ 'terms' => [ 'field' => 'doc_id' ] ] ],
+                    ],
+                ];
+                if ($after !== null) {
+                    $composite['after'] = $after;
+                }
+                $response = $this->client->search([
+                    'index' => $this->getSentencesIndexName(),
+                    'body' => [
+                        'size' => 0,
+                        'aggs' => [
+                            'docs' => [ 'composite' => $composite ],
+                        ],
+                    ],
+                ]);
+                $buckets = $response['aggregations']['docs']['buckets'] ?? [];
+                foreach ($buckets as $bucket) {
+                    $counts[(string)$bucket['key']['value']] = (int)$bucket['doc_count'];
+                }
+                $after = $response['aggregations']['docs']['after_key'] ?? null;
+            } while ($after !== null && count($buckets) >= $pageSize);
+            return $counts;
+        } catch (\Throwable $e) {
+            $this->print( "Error getting sentence counts by doc_id: " . $e->getMessage() );
+            return [];
+        }
+    }
+
+    /**
      * Get all source IDs (doc_ids) present in the main index
      */
     public function getAllSourceIds( $index = '', $batchsize = 100 ): array

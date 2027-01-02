@@ -92,7 +92,8 @@ try {
             }, $hawaiiantext);
         }
         
-        $sourcelink = "<a class='fancy' href='$link' target='_blank'>$source</a>";
+        $href = \Noiiolelo\LocalSourceLink::href($link);
+        $sourcelink = "<a class='fancy' href='" . htmlspecialchars($href, ENT_QUOTES) . "' target='_blank'>" . htmlspecialchars($source) . "</a>";
         $encodedSentence = urlencode($hawaiiantext);
         $idlink = "<a class='fancy' href='context?id=$sentenceid&raw&highlight_text=$encodedSentence' target='_blank'>Context</a>";
         $simplified = "<a class='fancy' href='context?id=$sentenceid&highlight_text=$encodedSentence' target='_blank'>Simplified</a>";

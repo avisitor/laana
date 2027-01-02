@@ -321,6 +321,16 @@ class ElasticsearchSaveManager {
     }
 
     /**
+     * Document text stored alongside sentences. Plain-text sources carry their
+     * own line breaks, which must survive in the `text` field so the Plain view
+     * can render them; HTML sources use the sentence list as clean text.
+     */
+    public static function documentTextForSentences($parser, string $text, array $sentences): string
+    {
+        return ($parser instanceof \SourcesText) ? $text : implode(" ", $sentences);
+    }
+
+    /**
      * Extract sentences and index to Elasticsearch
      */
     private function indexSentences($parser, $sourceID, $source, $link, $text) {
@@ -381,7 +391,7 @@ class ElasticsearchSaveManager {
         }
 
         // Calculate Hawaiian word ratio
-        $fullText = implode(" ", $sentences);
+        $fullText = self::documentTextForSentences($parser, $text, $sentences);
         $hawaiianWordRatio = $this->calculateHawaiianWordRatio($fullText);
         
         $this->log("Hawaiian word ratio: $hawaiianWordRatio");

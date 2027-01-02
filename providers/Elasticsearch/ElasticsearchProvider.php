@@ -404,6 +404,16 @@ class ElasticsearchProvider extends AbstractSearchProvider {
         $sources = $this->client->getAllRecords( $this->client->getSourceMetadataName() );
         $sources = array_column( $sources, "_source" );
 
+        // Source metadata does not store sentence counts (unlike MySQL's
+        // sources + sentences join), so derive them from the sentences index.
+        $sentenceCounts = $this->client->getSentenceCountsByDocId();
+        if (!empty($sentenceCounts)) {
+            foreach ($sources as &$source) {
+                $source['sentencecount'] = $sentenceCounts[(string)($source['sourceid'] ?? '')] ?? 0;
+            }
+            unset($source);
+        }
+
         $sources = filterSourcesByBlockedGroups($sources);
         
         // Filter by groupname if specified
