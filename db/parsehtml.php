@@ -838,6 +838,7 @@ class SourcesText extends TextParse {
         $registry = new \Noiiolelo\LocalSourceRegistry();
         $extensions = $registry->extensions();
         $docs = [];
+        $seenTitles = [];
         $entries = scandir($sourcesDir);
         if ($entries === false) {
             throw new RuntimeException("Unable to read sources directory: {$sourcesDir}");
@@ -853,6 +854,16 @@ class SourcesText extends TextParse {
             }
             $resolved = realpath($path) ?: $path;
             $title = pathinfo($entry, PATHINFO_FILENAME);
+            $titleKey = strtolower($title);
+            if (isset($seenTitles[$titleKey])) {
+                // Save managers dedup by sourcename (a changed link updates the
+                // existing source and replaces its content). Refuse to silently
+                // clobber one local file with another of the same stem.
+                throw new RuntimeException(
+                    "Conflicting local source name '$title': {$seenTitles[$titleKey]} and $resolved"
+                );
+            }
+            $seenTitles[$titleKey] = $resolved;
             $docs[] = [
                 'sourcename' => $title,
                 'title' => $title,

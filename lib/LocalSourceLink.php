@@ -34,7 +34,7 @@ class LocalSourceLink
         }
         $prefix = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         $mimeType = (new LocalSourceRegistry())->mimeType($path);
-        if (!str_starts_with($path, $prefix) || $mimeType === null) {
+        if (!str_starts_with($path, $prefix) || str_starts_with(basename($path), '.') || $mimeType === null) {
             return $link;
         }
         return self::ENDPOINT . '?file=' . rawurlencode(basename($path));
@@ -42,7 +42,7 @@ class LocalSourceLink
 
     public static function resolveFile(string $name): ?string
     {
-        if ($name === '' || str_contains($name, '/') || str_contains($name, '\\')
+        if ($name === '' || str_starts_with($name, '.') || str_contains($name, '/') || str_contains($name, '\\')
             || (new LocalSourceRegistry())->mimeType($name) === null) {
             return null;
         }

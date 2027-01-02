@@ -111,4 +111,16 @@ class LocalSourceLinkTest extends TestCase
         );
         $this->assertNull(LocalSourceLink::resolveFile('../outside.pdf'));
     }
+
+    public function testHiddenFilesAreNotMappedOrServed(): void
+    {
+        $hiddenTxt = $this->tmpDir . '/.hidden.txt';
+        $hiddenPdf = $this->tmpDir . '/.hidden.pdf';
+        file_put_contents($hiddenTxt, "Hidden\n");
+        file_put_contents($hiddenPdf, "%PDF-1.4\n");
+
+        $this->assertNull(LocalSourceLink::resolveFile('.hidden.txt'));
+        $this->assertNull(LocalSourceLink::resolveFile('.hidden.pdf'));
+        $this->assertSame(realpath($hiddenTxt), LocalSourceLink::href(realpath($hiddenTxt)));
+    }
 }

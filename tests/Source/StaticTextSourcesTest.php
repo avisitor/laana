@@ -229,4 +229,15 @@ class StaticTextSourcesTest extends TestCase
             $parser->cleanText("A (sic ?) line\fI ko makoa (sic makou) panee\r\n")
         );
     }
+
+    public function testDocumentListFailsLoudlyOnSameStemDifferentExtensions(): void
+    {
+        file_put_contents($this->tmpDir . '/Puke Hainakolo.txt', "Text\n");
+        copy(__DIR__ . '/../fixtures/localtext-sample.pdf', $this->tmpDir . '/Puke Hainakolo.pdf');
+
+        $parser = new \SourcesText(['sourcesDir' => $this->tmpDir]);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Puke Hainakolo');
+        $parser->getDocumentList();
+    }
 }

@@ -107,7 +107,10 @@ directory instead of scraping a remote site. The directory is set by
 `SOURCES_DIR` in `.env` (default: `$BASEDIR/sources`, i.e.
 `/var/www/html/noiiolelo/sources`). Every supported file directly in that
 directory is one document: the filename without its extension becomes its title
-and `sourcename`, and the file's real path is its `link`.
+and `sourcename`, and the file's real path is its `link`. Two files with the
+same stem (for example `Puke.txt` and `Puke.pdf`) fail loudly during discovery
+rather than silently replacing the existing source via the save managers'
+sourcename-based link update.
 
 PDF text is extracted at ingestion time by `Noiiolelo\PdfFileExtractor` using
 `pdftotext -layout -enc UTF-8` (poppler-utils, required for PDF sources). A

@@ -85,6 +85,23 @@ class LocalSourceRegistryTest extends TestCase
         (new PdfFileExtractor('/nonexistent/pdftotext'))->extract($this->samplePdf);
     }
 
+    public function testPdfExtractorFailsLoudlyOnInvalidPdf(): void
+    {
+        $path = $this->tmpDir . '/corrupt.pdf';
+        file_put_contents($path, "not a pdf at all\n");
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('pdftotext failed');
+        (new PdfFileExtractor())->extract($path);
+    }
+
+    public function testTextExtractorFailsLoudlyOnMissingFile(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unable to read source file');
+        (new LocalSourceRegistry())->extract($this->tmpDir . '/missing.txt');
+    }
+
     public function testRegisterAddsCustomFormat(): void
     {
         $registry = new LocalSourceRegistry();
