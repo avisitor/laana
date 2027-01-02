@@ -23,6 +23,16 @@ Before sentence extraction the parser cleans the extracted text:
 - removes an uncertain `(sic ?)` annotation while keeping the original
   surrounding text.
 
+Sentence extraction also skips front matter and back matter using shared
+whole-line markers on `SourcesText` (`$startMarkers` /
+`$endMarkers` in `db/parsehtml.php`), initially `ʻŌlelo Hoʻākāka na
+Hooulumahiehie` and `Pākuʻina 1: He Moʻokūʻauhau`. Markers match a whole line
+(ignoring surrounding whitespace, case-sensitive), so Table of Contents lines
+with dot leaders do not trigger a cut. If a configured marker is absent, the
+parser logs it and leaves the document intact; per-document markers can be
+added later if a document needs different boundaries. Only indexed sentences
+are trimmed — HTML and Plain views show the full document.
+
 Commands:
 
 ```bash

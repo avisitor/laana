@@ -131,7 +131,16 @@ removed, CR/CRLF line endings and `pdftotext` form-feed page breaks are
 normalized to LF, and editorial `word (sic correction)` annotations are
 resolved to `correction` (for example `makoa (sic makou)` becomes `makou`). An
 uncertain `(sic ?)` annotation is removed without changing the surrounding
-text. On the Sources tab, the Name link serves `.txt` as `text/plain` and
+text. Sentence extraction skips front matter before the first shared
+whole-line start marker (`ʻŌlelo Hoʻākāka na Hooulumahiehie`) and trailing
+content from the first subsequent whole-line end marker
+(`Pākuʻina 1: He Moʻokūʻauhau`), configured in `SourcesText::$startMarkers`
+and `SourcesText::$endMarkers` (`db/parsehtml.php`). Whole-line matching keeps
+Table of Contents entries with dot leaders from triggering a cut; if a marker
+is missing, it is logged and the document passes through unchanged (so
+per-document markers can be added later only if a counter-case appears). Only
+indexed sentences are trimmed; stored content and HTML/Plain views remain the
+full document. On the Sources tab, the Name link serves `.txt` as `text/plain` and
 `.pdf` inline as `application/pdf` via `ops/localtext.php`; HTML and Plain
 views show the extracted text with line breaks intact.
 
