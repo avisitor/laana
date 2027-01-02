@@ -162,10 +162,13 @@ class PostgresSourcePipeline
                 }
 
                 $this->sentenceStmt->execute([':sourceid' => $sourceId]);
+                $mysqlSentenceIds = [];
                 while ($row = $this->sentenceStmt->fetch(\PDO::FETCH_ASSOC)) {
                     $this->sentenceUpsert->execute($row);
+                    $mysqlSentenceIds[] = (int)$row['sentenceid'];
                     $sentenceDataCount++;
                 }
+                $this->deleteStaleSentences($sourceId, $mysqlSentenceIds);
             }
 
             $svec = 0; $smet = 0; $dmet = 0; $dvec = 0;
@@ -323,6 +326,26 @@ class PostgresSourcePipeline
             }
             throw $e;
         }
+    }
+
+    /**
+     * Delete Postgres sentence rows for $sourceId that no longer exist in
+     * MySQL (for example after a source's content was replaced). Cascades to
+     * sentence_metrics and sentence_patterns via FK ON DELETE CASCADE.
+     *
+     * @param int[] $mysqlSentenceIds
+     */
+    public function deleteStaleSentences(int $sourceId, array $mysqlSentenceIds): int
+    {
+        $stmt = $this->pg->prepare('SELECT sentenceid FROM sentences WHERE sourceid = :sourceid');
+        $stmt->execute([':sourceid' => $sourceId]);
+        $pgIds = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+        $stale = array_values(array_diff($pgIds, array_map('intval', $mysqlSentenceIds)));
+        if ($stale === []) {
+            return 0;
+        }
+        $this->pg->exec('DELETE FROM sentences WHERE sentenceid IN (' . implode(',', $stale) . ')');
+        return count($stale);
     }
 
     /**
