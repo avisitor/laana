@@ -813,6 +813,9 @@ class SourcesText extends TextParse {
     public $logName = "SourcesText";
     public $groupname = "localtext";
     protected $sourcesDir;
+    // Shared whole-line markers: documents without a matching marker pass through.
+    protected $startMarkers = ['ʻŌlelo Hoʻākāka na Hooulumahiehie'];
+    protected $endMarkers = ['Pākuʻina 1: He Moʻokūʻauhau'];
 
     public function __construct($options = ['preprocess' => false]) {
         parent::__construct($options);
@@ -898,6 +901,69 @@ class SourcesText extends TextParse {
         $this->funcName = "getContents";
         $contents = (new \Noiiolelo\LocalSourceRegistry())->extract($url);
         return $this->cleanText($contents);
+    }
+
+    /**
+     * Skip front matter before the first start-marker line and trailing content
+     * at or after the first subsequent end-marker line. Markers match whole
+     * lines (case-sensitive, diacritics significant) so TOC entries with dot
+     * leaders do not trigger a cut.
+     */
+    public function trimByMarkers(string $text): string
+    {
+        if ($text === '') {
+            return $text;
+        }
+        $lines = preg_split('/\R/u', $text);
+        if ($lines === false) {
+            return $text;
+        }
+        $start = null;
+        foreach ($lines as $i => $line) {
+            if ($this->matchesMarker($line, $this->startMarkers)) {
+                $start = $i + 1;
+                break;
+            }
+        }
+        if ($start === null) {
+            $this->log("No local source start marker found");
+            return $text;
+        }
+        $end = null;
+        foreach ($lines as $i => $line) {
+            if ($this->matchesMarker($line, $this->endMarkers)) {
+                $end = $i;
+                break;
+            }
+        }
+        if ($end !== null && $end < $start) {
+            $this->log("Local source end marker precedes start marker");
+            return $text;
+        }
+        if ($end === null) {
+            $this->log("No local source end marker found");
+            $end = count($lines);
+        }
+        return implode("\n", array_slice($lines, $start, $end - $start));
+    }
+
+    private function matchesMarker(string $line, array $markers): bool
+    {
+        $trimmed = trim($line);
+        foreach ($markers as $marker) {
+            if ($trimmed === $marker) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function containsEndMarker($line) {
+        return $this->matchesMarker((string)$line, $this->endMarkers);
+    }
+
+    public function extractSentencesFromHTML($text) {
+        return parent::extractSentencesFromHTML($this->trimByMarkers((string)$text));
     }
 
     /**

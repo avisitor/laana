@@ -240,4 +240,74 @@ class StaticTextSourcesTest extends TestCase
         $this->expectExceptionMessage('Puke Hainakolo');
         $parser->getDocumentList();
     }
+
+    public function testExtractSentencesSkipsTocEntriesAndTrimsAtHeadings(): void
+    {
+        $text = "Ka Moolelo Walohia\n"
+            . "ʻŌlelo Hoʻākāka na Hooulumahiehie .......... 1\n"
+            . "Pākuʻina 1: He Moʻokūʻauhau .......... 462\n"
+            . "Papa Kuhikuhi\n"
+            . "\n"
+            . "                          ʻŌlelo Hoʻākāka na Hooulumahiehie\n"
+            . "I ko makou panee ana aku imua o ka poe heluhelu.\n"
+            . "Pākuʻina 1: He Moʻokūʻauhau\n"
+            . "Wahi a kā Hooulumahiehie haʻi ʻana i kēia moʻolelo.\n";
+
+        $parser = new \SourcesText();
+        $joined = implode("\n", $parser->extractSentencesFromHTML($text));
+
+        $this->assertStringContainsString('I ko makou panee ana aku imua o ka poe heluhelu.', $joined);
+        $this->assertStringNotContainsString('Ka Moolelo Walohia', $joined);
+        $this->assertStringNotContainsString('..........', $joined);
+        $this->assertStringNotContainsString('Papa Kuhikuhi', $joined);
+        $this->assertStringNotContainsString('ʻŌlelo Hoʻākāka na Hooulumahiehie', $joined);
+        $this->assertStringNotContainsString('Pākuʻina 1: He Moʻokūʻauhau', $joined);
+        $this->assertStringNotContainsString('Wahi a kā Hooulumahiehie', $joined);
+    }
+
+    public function testExtractSentencesPassesThroughWhenMarkersAbsent(): void
+    {
+        $parser = new \SourcesText();
+        $joined = implode("\n", $parser->extractSentencesFromHTML(
+            "Ka Naʻi Aupuni, Buke III, Helu 1, 1 Ianuari 1907\n\nAloha oukou a nui loa."
+        ));
+
+        $this->assertStringContainsString('Ka Naʻi Aupuni, Buke III, Helu 1, 1 Ianuari 1907', $joined);
+        $this->assertStringContainsString('Aloha oukou a nui loa.', $joined);
+    }
+
+    public function testExtractSentencesKeepsTextWhenEndMarkerPrecedesStart(): void
+    {
+        $parser = new \SourcesText();
+        $joined = implode("\n", $parser->extractSentencesFromHTML(
+            "Pākuʻina 1: He Moʻokūʻauhau\nI ko makou panee ana aku imua o ka poe heluhelu.\nʻŌlelo Hoʻākāka na Hooulumahiehie\n"
+        ));
+
+        $this->assertStringContainsString('I ko makou panee ana aku imua o ka poe heluhelu.', $joined);
+    }
+
+    public function testContainsEndMarkerUsesWholeLineMatch(): void
+    {
+        $parser = new \SourcesText();
+
+        $this->assertFalse($parser->containsEndMarker('He palapala no Pākuʻina 1: He Moʻokūʻauhau ma ka aoao 462.'));
+        $this->assertTrue($parser->containsEndMarker('   Pākuʻina 1: He Moʻokūʻauhau   '));
+    }
+
+    public function testGetContentsDoesNotTrimStoredText(): void
+    {
+        $path = $this->tmpDir . '/full-document.txt';
+        file_put_contents($path,
+            "Preamble\nʻŌlelo Hoʻākāka na Hooulumahiehie\nBody line.\nPākuʻina 1: He Moʻokūʻauhau\nAppendix line.\n"
+        );
+
+        $parser = new \SourcesText();
+        $contents = $parser->getContents($path);
+
+        $this->assertStringContainsString('Preamble', $contents);
+        $this->assertStringContainsString('ʻŌlelo Hoʻākāka na Hooulumahiehie', $contents);
+        $this->assertStringContainsString('Body line.', $contents);
+        $this->assertStringContainsString('Pākuʻina 1: He Moʻokūʻauhau', $contents);
+        $this->assertStringContainsString('Appendix line.', $contents);
+    }
 }
