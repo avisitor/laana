@@ -45,6 +45,31 @@ class LocalSentenceSplittingTest extends TestCase
         );
     }
 
+    public function testSplitLinesSeparatesSemicolonIntroducedDialogue(): void
+    {
+        $processor = new \TextProcessor();
+        $lines = $processor->splitLines(
+            'Wahi a Aniani i olelo aku ai i ua wahi kanaka nei; “aia oe a hoi mai i kakahiaka, upii kaua.'
+        );
+
+        $this->assertCount(2, $lines);
+        $this->assertSame('Wahi a Aniani i olelo aku ai i ua wahi kanaka nei;', $lines[0]);
+        $this->assertSame('“aia oe a hoi mai i kakahiaka, upii kaua.', $lines[1]);
+    }
+
+    public function testSplitLinesDoesNotTreatHawaiianAeAsAbbreviation(): void
+    {
+        $processor = new \TextProcessor();
+        $lines = $processor->splitLines(
+            'Pane aku la hoi kona luaui makuahine; “ʻAe. O maua keia i hele mai la e ike ia oe.'
+        );
+
+        $this->assertCount(3, $lines);
+        $this->assertSame('Pane aku la hoi kona luaui makuahine;', $lines[0]);
+        $this->assertSame('“ʻAe.', $lines[1]);
+        $this->assertSame('O maua keia i hele mai la e ike ia oe.', $lines[2]);
+    }
+
     public function testSourcesTextExtractSentencesSplitsDialogueAndParagraphs(): void
     {
         $parser = new \SourcesText();

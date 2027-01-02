@@ -95,9 +95,6 @@ class TextProcessor {
         $text = preg_replace_callback('/\b([A-Z])\.(?=\s)/', function($matches) use ($placeholder) {
             return $matches[1] . $placeholder;
         }, $text);
-        $text = preg_replace_callback('/\b([A-Z][a-z]{1,2})\./', function($matches) use ($placeholder) {
-            return $matches[1] . $placeholder;
-        }, $text);
         $text = preg_replace_callback('/(\d[\d\s\-]*\.)\s*(?=\d)/', function($matches) use ($placeholder) {
             return rtrim($matches[1], '.') . $placeholder;
         }, $text);
@@ -116,9 +113,12 @@ class TextProcessor {
         }
         $text = $this->protectAbbreviations($text);
         $text = preg_replace_callback(
-            '/([.?!])([”"’\']?)\s+(?=(?:[“"‘ʻ\']|[A-ZĀĒĪŌŪ0-9]))/u',
+            '/([.?!])([”"’\']?)\s+(?=(?:[“"‘ʻ\']|[A-ZĀĒĪŌŪ0-9]))|([;:])\s+(?=[“"‘ʻ\'])/u',
             function ($matches) {
-                return $matches[1] . $matches[2] . "\n";
+                if ($matches[1] !== '') {
+                    return $matches[1] . $matches[2] . "\n";
+                }
+                return $matches[3] . "\n";
             },
             $text
         );
