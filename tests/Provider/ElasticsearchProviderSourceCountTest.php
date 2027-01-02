@@ -20,7 +20,7 @@ class ElasticsearchProviderSourceCountTest extends TestCase
             public function getAllRecords($index)
             {
                 return [
-                    ['_source' => ['sourceid' => '64706', 'sourcename' => 'Puke Hainakolo', 'groupname' => 'localtext']],
+                    ['_source' => ['sourceid' => '64706', 'sourcename' => 'Puke Hainakolo', 'groupname' => 'local']],
                     ['_source' => ['sourceid' => '51472', 'sourcename' => 'Kuokoa', 'groupname' => 'nupepa']],
                 ];
             }

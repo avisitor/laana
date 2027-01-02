@@ -56,7 +56,7 @@ class StaticTextSourcesTest extends TestCase
         $this->assertSame('Puke Hainakolo', $docs[1]['sourcename']);
 
         foreach ($docs as $doc) {
-            $this->assertSame('localtext', $doc['groupname']);
+            $this->assertSame('local', $doc['groupname']);
             $this->assertSame($doc['sourcename'], $doc['title']);
             $this->assertSame($doc['link'], $doc['url']);
             $this->assertFileExists($doc['link']);
@@ -180,12 +180,15 @@ class StaticTextSourcesTest extends TestCase
     {
         require_once __DIR__ . '/../../scripts/parsers.php';
 
+        $this->assertArrayHasKey('local', $GLOBALS['parsermap']);
         $this->assertArrayHasKey('sources', $GLOBALS['parsermap']);
         $this->assertArrayHasKey('localtext', $GLOBALS['parsermap']);
+        $this->assertInstanceOf(\SourcesText::class, $GLOBALS['parsermap']['local']);
         $this->assertInstanceOf(\SourcesText::class, $GLOBALS['parsermap']['sources']);
         $this->assertInstanceOf(\SourcesText::class, $GLOBALS['parsermap']['localtext']);
-        $this->assertSame('localtext', $GLOBALS['parsermap']['sources']->groupname);
-        $this->assertSame('localtext', $GLOBALS['parsermap']['localtext']->groupname);
+        $this->assertSame('local', $GLOBALS['parsermap']['local']->groupname);
+        $this->assertSame('local', $GLOBALS['parsermap']['sources']->groupname);
+        $this->assertSame('local', $GLOBALS['parsermap']['localtext']->groupname);
     }
 
     public function testDocumentListDiscoversTxtAndPdfAndIgnoresOtherEntries(): void
@@ -203,7 +206,7 @@ class StaticTextSourcesTest extends TestCase
         $this->assertCount(2, $docs);
         $this->assertSame('A', $docs[0]['sourcename']);
         $this->assertSame('B', $docs[1]['sourcename']);
-        $this->assertSame('localtext', $docs[0]['groupname']);
+        $this->assertSame('local', $docs[0]['groupname']);
         $this->assertSame(realpath($this->tmpDir . '/A.txt'), $docs[0]['link']);
         $this->assertSame(realpath($this->tmpDir . '/B.PDF'), $docs[1]['link']);
     }

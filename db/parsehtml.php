@@ -811,7 +811,7 @@ class TextParse extends HTMLParse {
  */
 class SourcesText extends TextParse {
     public $logName = "SourcesText";
-    public $groupname = "localtext";
+    public $groupname = "local";
     protected $sourcesDir;
     // Shared whole-line markers: documents without a matching marker pass through.
     protected $startMarkers = ['ʻŌlelo Hoʻākāka na Hooulumahiehie'];

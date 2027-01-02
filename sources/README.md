@@ -3,7 +3,7 @@
 Plain-text (`.txt`) and PDF (`.pdf`) files placed directly in the directory
 configured by `SOURCES_DIR` in `.env` (default: `$BASEDIR/sources`) are
 ingestible by the `sources` parser (`SourcesText` in `db/parsehtml.php`;
-groupname `localtext`). Each file becomes one document whose title and
+groupname `local`). Each file becomes one document whose title and
 `sourcename` are the filename without its extension; its real path is its
 `link`. Two files with the same stem (for example `Puke.txt` and `Puke.pdf`)
 fail loudly during discovery, because the save managers dedup by `sourcename`

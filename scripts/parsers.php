@@ -4,6 +4,7 @@ $parsermap = [
     //'ulukau' => new \UlukauHTML(),
     'ulukau' => new \UlukauHTML(),
     'ulukaulocal' => new \UlukauLocal(),
+    'local' => new \SourcesText(),
     'localtext' => new \SourcesText(),
     'sources' => new \SourcesText(),
     'keaolama' => new \AoLamaHTML(),

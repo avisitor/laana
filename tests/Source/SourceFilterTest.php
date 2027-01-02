@@ -40,7 +40,7 @@ class SourceFilterTest extends TestCase
 
     public function testFilterIsIndependentOfSearchAndGroup(): void
     {
-        $this->assertSame('', SourceFilter::fromRequest(['search' => 'hawaii', 'group' => 'localtext']));
+        $this->assertSame('', SourceFilter::fromRequest(['search' => 'hawaii', 'group' => 'local']));
         $this->assertSame('Puke', SourceFilter::fromRequest(['filter' => 'Puke', 'search' => 'hawaii']));
     }
 }
