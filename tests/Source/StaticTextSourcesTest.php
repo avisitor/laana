@@ -187,4 +187,46 @@ class StaticTextSourcesTest extends TestCase
         $this->assertSame('localtext', $GLOBALS['parsermap']['sources']->groupname);
         $this->assertSame('localtext', $GLOBALS['parsermap']['localtext']->groupname);
     }
+
+    public function testDocumentListDiscoversTxtAndPdfAndIgnoresOtherEntries(): void
+    {
+        $samplePdf = __DIR__ . '/../fixtures/localtext-sample.pdf';
+        file_put_contents($this->tmpDir . '/A.txt', "Text\n");
+        copy($samplePdf, $this->tmpDir . '/B.PDF');
+        file_put_contents($this->tmpDir . '/notes.md', "Not a source\n");
+        file_put_contents($this->tmpDir . '/.hidden.txt', "Hidden\n");
+        mkdir($this->tmpDir . '/folder.txt');
+
+        $parser = new \SourcesText(['sourcesDir' => $this->tmpDir]);
+        $docs = $parser->getDocumentList();
+
+        $this->assertCount(2, $docs);
+        $this->assertSame('A', $docs[0]['sourcename']);
+        $this->assertSame('B', $docs[1]['sourcename']);
+        $this->assertSame('localtext', $docs[0]['groupname']);
+        $this->assertSame(realpath($this->tmpDir . '/A.txt'), $docs[0]['link']);
+        $this->assertSame(realpath($this->tmpDir . '/B.PDF'), $docs[1]['link']);
+    }
+
+    public function testGetContentsExtractsTextFromPdf(): void
+    {
+        $path = $this->tmpDir . '/Puke Hainakolo.pdf';
+        copy(__DIR__ . '/../fixtures/localtext-sample.pdf', $path);
+
+        $parser = new \SourcesText();
+        $this->assertSame(
+            'He aha ka inoa o keia puke',
+            trim($parser->getContents($path))
+        );
+    }
+
+    public function testCleanTextNormalizesFormFeedsAndAppliesSicCorrections(): void
+    {
+        $parser = new \SourcesText();
+
+        $this->assertSame(
+            "A line\nI ko makou panee\n",
+            $parser->cleanText("A (sic ?) line\fI ko makoa (sic makou) panee\r\n")
+        );
+    }
 }

@@ -825,11 +825,7 @@ class SourcesText extends TextParse {
         if ($this->sourcesDir !== null) {
             return $this->sourcesDir;
         }
-        $configured = $_ENV['SOURCES_DIR'] ?? getenv('SOURCES_DIR');
-        if (is_string($configured) && trim($configured) !== '') {
-            return trim($configured);
-        }
-        return dirname(__DIR__) . '/sources';
+        return \Noiiolelo\LocalSourceLink::sourcesDir();
     }
 
     public function getDocumentList() {
@@ -839,6 +835,8 @@ class SourcesText extends TextParse {
             throw new RuntimeException("Sources directory not found: {$sourcesDir}");
         }
 
+        $registry = new \Noiiolelo\LocalSourceRegistry();
+        $extensions = $registry->extensions();
         $docs = [];
         $entries = scandir($sourcesDir);
         if ($entries === false) {
@@ -850,7 +848,7 @@ class SourcesText extends TextParse {
                 continue;
             }
             $path = $sourcesDir . DIRECTORY_SEPARATOR . $entry;
-            if (!is_file($path) || strtolower(pathinfo($entry, PATHINFO_EXTENSION)) !== 'txt') {
+            if (!is_file($path) || !in_array(strtolower(pathinfo($entry, PATHINFO_EXTENSION)), $extensions, true)) {
                 continue;
             }
             $resolved = realpath($path) ?: $path;
@@ -887,23 +885,18 @@ class SourcesText extends TextParse {
 
     public function getContents($url, $options = []) {
         $this->funcName = "getContents";
-        if (!is_file($url) || !is_readable($url)) {
-            throw new RuntimeException("Unable to read source file: $url");
-        }
-        $contents = @file_get_contents($url);
-        if ($contents === false) {
-            throw new RuntimeException("Unable to read source file: $url");
-        }
+        $contents = (new \Noiiolelo\LocalSourceRegistry())->extract($url);
         return $this->cleanText($contents);
     }
 
     /**
-     * Normalize static-source text: strip a UTF-8 BOM, normalize line endings,
-     * and apply `word (sic correction)` annotations in the text.
+     * Normalize static-source text: strip a UTF-8 BOM, normalize line endings
+     * (including pdftotext form-feed page breaks), and apply
+     * `word (sic correction)` annotations in the text.
      */
     public function cleanText($text) {
         $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
-        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        $text = str_replace(["\r\n", "\r", "\f"], "\n", $text);
         return $this->applySicCorrections($text);
     }
 
